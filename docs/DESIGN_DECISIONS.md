@@ -1,6 +1,6 @@
 # HookBench design decisions
 
-**Status:** revision 4, **approved** by the owner for Phase 1. Includes all of the owner's decisions and the CodeZero comparison.
+**Status:** revision 5, **approved** by the owner for Phases 2 to 7. Phase 1 was built from revision 4 (commit `ee5e88d`). Revision 5 adds the endpoint security review: sections 25 to 29 are new, and sections 3, 4, 5, 7, 8, 13, 14, 17, 22 and 23 changed. Progress is tracked in [PROGRESS.md](PROGRESS.md).
 **Date:** 2026-12-20
 **Reviewed against:** `HOOKBENCH_ASSIGNMENT_AGENT_BRIEF.md` (cited as "brief L123") and the Phase 0 code at commit `b20f861`.
 
@@ -61,7 +61,10 @@ The owner ran a Frigga CodeZero architecture review and supplied its output afte
 | Run snapshot and immutable reports | 3, 16 | Resolved | Later suite edits don't affect the run; a second finish is refused |
 | Ownership | 6 | Resolved | Another user can't read, update or delete |
 | SSRF | 4, 5 | Resolved, with the trade-offs listed in section 4 | DNS rebinding blocked before any request was sent |
-| Secrets | 7 | Resolved | Credentials are cleared when the origin changes. Encryption and masking not prototyped |
+| Encryption | 7 | Resolved | Values moved to another endpoint, field, header or origin can't be decrypted |
+| Endpoint updates | 25 | Resolved | The credential race was reproduced, and the version check stopped it |
+| Redaction | 26 | Resolved | Caught every listed encoding. A first version could be frozen by hostile text and was replaced |
+| Rate limits | 27 | Resolved | Not prototyped |
 | Worker | 10, 11, 12 | Resolved | Claiming, expired leases and late finishes behave as designed. Startup order and shutdown not prototyped |
 | Retry and timeout results | 13 | Resolved | Failure then recovery passes; no failure is inconclusive; an expected timeout passes only if the receiver was reached |
 | Connection test | 17 | Resolved | Not prototyped |
@@ -78,7 +81,7 @@ The owner ran a Frigga CodeZero architecture review and supplied its output afte
 | 4 | SSRF | Genuine, critical | Check and pin the address at connection time |
 | 5 | Local mock receiver | Needs clarification, critical | Allow one exact local origin; forbid it in production |
 | 6 | Ownership | Genuine, critical | Only `Project` has an `owner`; scope every query through it |
-| 7 | Secrets and custom headers | Genuine | Encrypt and mask values; clear them when the endpoint origin changes |
+| 7 | Encryption and custom headers | Genuine | Encrypt the URL, secret and header values, bound to their endpoint; fail closed |
 | 8 | Missing fields | Genuine | See the table |
 | 9 | Indexes | Genuine | See the table |
 | 10 | Claiming runs | Genuine | Back the atomic claim with a partial unique index |
@@ -92,6 +95,9 @@ The owner ran a Frigga CodeZero architecture review and supplied its output afte
 | 18 | Serving the built client | Genuine | Express serves `client/dist` in production |
 | 19 | Configuration in tests and CI | Genuine | A setup file supplies fake test values |
 | 20 | Signing and real providers | Needs clarification | Generic HMAC-SHA256 with a configurable header name; no provider adapters |
+| 25 | Endpoint updates | Genuine, critical | Version check on every update; any URL change clears credentials |
+| 26 | Redaction and safe logging | Genuine, critical | Redact before cutting; log codes, never raw errors |
+| 27 | Rate limits and concurrency | Genuine | Limits per user, endpoint and destination; 10 outbound requests at once |
 
 ---
 
@@ -163,19 +169,19 @@ The owner ran a Frigga CodeZero architecture review and supplied its output afte
 
 | Part | Contents | Visibility |
 |---|---|---|
-| `scenarios`, `endpointSnapshot` | Enabled scenarios with defaults filled in; endpoint name, method and URL without its query string | Shown to the owner, never changed |
-| `execution` | Full URL, encrypted headers, encrypted secret | `select: false`; removed by the same write that ends the run |
+| `scenarios`, `endpointSnapshot` | Enabled scenarios with defaults filled in; endpoint name, method and origin (no path or query) | Shown to the owner, never changed |
+| `execution` | Encrypted URL, encrypted headers, encrypted secret, copied unchanged from one read of the endpoint | `select: false`; removed by the same write that ends the run |
 
 - Suite edits match on `_id`, owned project and `version`, and add 1 to `version`. If the version is out of date, return 409.
 - Scenario `_id` values are kept in the snapshot and across suite edits, because a re-run uses them to find the current scenario. Updates must send the `_id` of each existing scenario; an `_id` that isn't in the suite returns 400.
 - One exception: after claiming a run and before sending anything, the worker cancels it if the endpoint is inactive or gone (`endpoint_inactive`), or the project is being deleted or gone (`project_deleted`).
-- If the endpoint's origin changes while a run is queued, that run still uses its own snapshot: the old origin with the old credentials. New credentials are never sent to the old origin, or old ones to the new origin.
+- If the endpoint's URL changes while a run is queued, that run still uses its own snapshot: the old URL, which was authorised, with the old credentials. Old and new are never mixed.
 
 **Reason.** A queued run keeps its meaning after edits, and reports survive suite deletion. Secrets stay encrypted and exist only while needed. The exception exists because a user who switches an endpoint off, or deletes its project, expects traffic to stop. Tested: when an update left out scenario IDs, Mongoose created new ones and the link to old results was lost.
 
 **Required tests**
 - Editing the suite, URL or secret after queueing doesn't change what is sent.
-- No run API response, including the one that creates the run, contains `execution` or the query string.
+- No run API response, including the one that creates the run, contains `execution`, or the URL's path or query string.
 - `execution` is gone after the run passes, fails, is cancelled or is recovered after a crash.
 - Two edits based on the same version: one succeeds, the other gets 409.
 - Scenario IDs stay the same after a suite edit.
@@ -198,13 +204,22 @@ The owner ran a Frigga CodeZero architecture review and supplied its output afte
 1. **When saving and again before each run:** require `https:`, reject credentials in the URL, and parse with `new URL()`. This also turns forms like `http://2130706433/` into `127.0.0.1`.
 2. **If the host is an IP address:** check it directly, after removing IPv6 brackets.
 3. **If the host is a name:** resolve it and reject it if any address isn't public.
-4. **When connecting:** use `fetch` and `Agent` from `undici` with a `lookup` that resolves the name, checks every address, and gives the socket only those checked addresses (IP pinning).
+4. **When connecting:** use `fetch` and `Agent` from `undici` with a `lookup` that resolves the name, checks every address, and gives the socket only those checked addresses (IP pinning). Return a **list** when Node asks for all addresses. Tested: a single address then fails with `ERR_INVALID_IP_ADDRESS`.
+
+**DNS resolver.** Use a new `dns.promises.Resolver` for each lookup, with `resolve4` and `resolve6`, a 3-second limit and `cancel()`. Don't use `dns.lookup`: it can't be cancelled and shares Node's four-thread pool. Tested: while 12 lookups hung, another finished in under 300 ms, and the hung ones ended on time. This resolver doesn't read the hosts file, so names defined only there don't work.
+
+**Extra blocked addresses**
+- `168.63.129.16`, Azure's internal platform address. Tested: `ipaddr.js` calls it an ordinary public address. The metadata addresses `169.254.169.254`, `100.100.100.200`, `192.0.0.192` and `fd00:ec2::254` are already covered by the range check.
+- Every address of HookBench's own network interfaces.
+- Any ranges listed in the optional setting `BLOCKED_TARGET_RANGES`, for addresses the app can't discover, such as its own public address behind a router.
 
 Also:
 - An address is public only if `ipaddr.js` 2.x reports `unicast` and, for IPv6, it is inside `2000::/3`.
 - Create one `Agent` per attempt and destroy it afterwards, so every attempt is checked again.
-- Always set `redirect: 'manual'`; a 3xx is recorded as the response.
-- Keep at most 8 KiB of the response body, then cancel it.
+- Always set `redirect: 'manual'`; a 3xx is recorded as the response and never followed. If redirects are ever supported, every destination must pass all of these checks again.
+- Reject a URL with a fragment, a hostname ending in a dot, or more than 2,048 characters.
+- Private, blocked and nonexistent destinations give the same message: "This URL can't be used. Check that it is a public HTTPS address."
+- Read at most 32 KiB of the response body, then cancel it. Store at most 8 KiB, after redaction (section 26).
 - Never turn off certificate verification.
 
 **Dependencies.** To be added in Phase 2. They aren't installed in the project yet.
@@ -238,6 +253,10 @@ The project's own minimum stays at Node 22.12, because `concurrently` 10 needs N
 - A pinned HTTPS request succeeds with the right certificate and fails with the wrong hostname.
 - A redirect to a second local server never reaches it.
 - An endless response body stops at the limit and is marked as truncated.
+- `168.63.129.16`, the machine's own address and a configured range are blocked, as a literal and through DNS.
+- A name with several public addresses connects.
+- A resolver that never answers ends on time, and other lookups still work.
+- Private and nonexistent names give identical responses.
 
 DNS tests use an injected resolver, so they need no internet access.
 
@@ -251,8 +270,11 @@ DNS tests use an injected resolver, so they need no internet access.
 - Add one optional setting, `DEV_ALLOWED_TARGET_ORIGIN`, for example `http://127.0.0.1:4000`.
 - It must be `http:`, a loopback IP address and an explicit port. `localhost` isn't accepted, so DNS is never involved.
 - A target skips the address checks only if its origin matches exactly. Everything else still goes through section 4.
-- It is empty by default. The server refuses to start if it is set while `NODE_ENV=production`.
+- It is empty by default. The server refuses to start if it is set while `NODE_ENV=production`, if it uses HookBench's own port or MongoDB's, or if HookBench itself isn't bound to a loopback address.
+- Add a `HOST` setting, `127.0.0.1` by default. Today the API listens on every network interface (`server/src/server.js:8`), so anyone on the same network could register and send requests to the allowed local origin. A real deployment sets `HOST` explicitly.
 - The mock receiver binds to `127.0.0.1` only. It includes `/flaky` and `/slow` routes for the retry and timeout scenarios (section 13).
+- Mock receiver limits: 256 KB body, `/slow` up to 15 seconds, `/flaky` up to 5 failures, and at most 1,000 remembered event IDs, dropping the oldest.
+- Check that a signature is 64 hex characters before calling `timingSafeEqual`. Tested: it throws when lengths differ, which would crash the receiver. A missing, short or non-hex signature returns 401.
 - The URL policy is a function that takes its allowed origin as an argument, so tests can use random ports without changing global settings.
 
 **Reason.** An exact origin gives the demo what it needs and nothing more. The default is safe even if someone forgets `NODE_ENV`, which `server/src/config/env.js` defaults to `development`.
@@ -260,7 +282,9 @@ DNS tests use an injected resolver, so they need no internet access.
 **Required tests**
 - With the setting empty, `http://127.0.0.1:4000` is rejected.
 - With it set, that origin works, while another port, `localhost` and `https://127.0.0.1:4000` are rejected.
-- The server exits at startup if it is set in production, or isn't a loopback origin.
+- The server exits at startup if it is set in production, isn't a loopback origin, uses a forbidden port, or `HOST` isn't loopback.
+- Missing, short and non-hex signatures each return 401 and the receiver keeps running.
+- Each mock receiver limit holds, and it listens only on `127.0.0.1`.
 
 ## 6. Ownership
 
@@ -296,43 +320,57 @@ Tested: user A could read their run and case; user B, and a user with no project
 - Creating a suite with another user's endpoint, or one from a different project, returns 404.
 - Sending `owner` or `project` in a request body returns 400.
 
-## 7. Secrets and custom headers
+## 7. Encryption and custom headers
 
-**Verified issue (genuine).** Custom headers often hold credentials but would be stored in plain text, and `select: false` doesn't protect the response to a create request.
+**Verified issue (genuine, critical).** The URL, the signing secret and custom header values can all hold credentials. Revision 4 encrypted only the last two, and left the key format, the binding and decryption failures undefined.
 
 **Evidence**
 - Brief L261 uses `headers: Map`. Mongoose maps reject keys containing `.` or starting with `$` (`mongoose/lib/types/map.js:380-385`), although both are legal in HTTP header names.
 - Tested: after `create()`, the returned document still contained a `select: false` field. A password hash or secret would leak from a 201 response.
-- Tested: with `undici` 7, a custom `Content-Length` header stalled the request for 6 seconds and then failed.
+- Tested: a 64-character hex key with one typo silently decoded to 10 bytes.
+- Tested: Node accepted a GCM tag cut to 4 bytes unless `authTagLength: 16` was set.
+- Tested: with `undici` 7, a custom `Content-Length` stalled the request for 6 seconds and then failed, and `Expect` failed at once. A custom `Content-Encoding` was sent and wrongly described the body.
 
-**Final decision**
-- Store headers as `[{ name, encryptedValue }]`, using the same AES-256-GCM helper as the signing secret.
-- Treat **every** custom header value as sensitive, instead of guessing from its name.
-- Responses show each header as `{ name, value: "••••••" }`. The stored value is never returned.
-- To change a value, the user enters it again. In an update, a header sent without a value keeps its stored one, and a header left out is removed. Sending the mask itself as a value returns 400.
-- **Origin changes.** The origin is the scheme, hostname and port, compared with `new URL(url).origin`. Changing only the path or query isn't an origin change.
-  - The same database write that saves the new URL removes `encryptedSecret` and all custom headers, and sets `credentialsRequired: true` if there was anything to remove.
-  - While `credentialsRequired` is true, creating a run, re-running a case and testing the connection return 409 with the code `credentials_required`.
-  - It becomes false when the user submits credentials for the new origin, or explicitly confirms that it needs none. New values sent together with the new URL are saved in the same write.
-  - The user must also confirm again that they are authorised to test the new destination.
-- Store encrypted values as `v1:<iv>:<tag>:<ciphertext>` with a new random 12-byte IV each time.
+**Final decision: encryption**
+- `ENCRYPTION_KEY` is exactly 64 hexadecimal characters, which decode to 32 bytes. Anything else stops the server at startup. There is no default.
+- Use AES-256-GCM with `authTagLength: 16`, a new random 12-byte IV each time, and the format `v1:<iv>:<tag>:<ciphertext>` in base64url. Check both lengths before decrypting.
+- Encrypt the complete URL, the signing secret and each header value.
+- Bind every value with AAD, a JSON list of: `v1`, endpoint ID, field name, lower-case header name (or null), and origin. Choose the endpoint's `_id` before encrypting. Runs copy values unchanged, because they also store the endpoint ID and origin.
+- After decrypting the URL, check that its origin matches the stored one.
+- **Fail closed.** If any value can't be decrypted, send nothing, and never fall back to an unsigned request. A run ends as inconclusive with reason `credentials_unreadable`. A connection test returns 409 with the same code.
+- Changing the key makes every stored URL and credential unreadable. Users recover by entering the URL and credentials again. Key rotation with two keys is future work.
+
+**Final decision: what is stored and shown**
+- Store `encryptedUrl` and, separately in plain text, its `origin` (scheme, hostname and port). The origin is needed for AAD, rate limits and display.
+- Responses show the URL only as `https://api.example.com/••••••`. The path is always hidden, because some providers put tokens there.
+- Responses show each header as `{ name, value: "••••••" }`, and only whether a secret is set. Treat **every** custom header value as sensitive, instead of guessing from its name.
+- Sending a mask back as a URL, secret or header value returns 400.
 - Build every response with a function that lists the allowed fields. Keep `select: false` as a second layer.
-- Reject `Host`, `Content-Length`, `Connection`, `Transfer-Encoding`, `Keep-Alive`, `TE`, `Trailer`, `Upgrade`, `Proxy-*`, `Cookie`, `Content-Type` and `X-HookBench-*`. Also reject the endpoint's own signature header name (section 20), and duplicate names, ignoring case.
-- In logs and stored previews, mask custom header values and the signature, and replace any appearance of the secret or a header value in the response body.
-- `JWT_SECRET` and `ENCRYPTION_KEY` are required in every environment, with no default.
+
+**Final decision: input rules**
+
+| Input | Rule |
+|---|---|
+| Custom headers | At most 10 |
+| Header name | A valid HTTP name, at most 100 characters |
+| Header value | 1 to 2,048 printable ASCII characters, with no line breaks |
+| Signing secret | 8 to 256 characters |
+
+- Reject these header names: `Host`, `Content-Length`, `Content-Type`, `Content-Encoding`, `Connection`, `Transfer-Encoding`, `Keep-Alive`, `TE`, `Trailer`, `Upgrade`, `Expect`, `Proxy-*`, `Cookie` and `X-HookBench-*`. Also reject the endpoint's own signature header name (section 20), and duplicate names, ignoring case.
 - Reject invalid-signature and missing-signature scenarios if the endpoint has no secret.
 
-**Reason.** A bearer token in a custom header is as sensitive as the signing secret, and a name-based rule would miss some. Clearing credentials in the same write as the URL change means there is no moment when the new host is paired with the old credentials. Requiring keys everywhere avoids relying on `NODE_ENV` being set correctly.
+Section 25 covers how credentials change.
+
+**Reason.** Binding a value to its endpoint and origin means that copying it to another record, or pairing it with another host by mistake, makes it unreadable instead of leaking it. Failing closed avoids reports that blame the receiver for HookBench's own configuration problem.
 
 **Required tests**
-- Register, create-endpoint and update-endpoint responses contain no hash, secret, ciphertext or header value.
-- Updating an endpoint's name keeps its header values. Submitting the mask returns 400.
-- Changing the scheme, hostname or port clears the secret and headers, and blocks runs, re-runs and connection tests until credentials are entered or declined.
-- Changing only the path, or adding the default port (`:443`), keeps them.
-- A run queued before the change sends the old credentials only to the old origin.
-- Encrypting twice gives different text; a modified ciphertext fails to decrypt.
-- A receiver that echoes its request headers doesn't cause a secret to be stored.
-- Each forbidden header is rejected.
+- The server refuses to start with a missing, 32-character, 63-character or non-hex key, and doesn't print it.
+- Encrypting twice gives different text. A changed ciphertext or a 4-byte tag fails.
+- A value moved to another endpoint, field, header name or origin fails to decrypt.
+- With a different key, the receiver gets no requests, and the run and the connection test give the stated results.
+- The raw database record contains no part of the URL's path or query, the secret or a header value.
+- Register, create-endpoint, update-endpoint and list responses contain no hash, secret, ciphertext, path or query.
+- Each forbidden header, each value with a line break and each size limit is rejected.
 
 ## 8. Missing fields
 
@@ -343,9 +381,11 @@ Tested: user A could read their run and case; user B, and a user with no project
 | Model | Add | Needed for |
 |---|---|---|
 | All | `timestamps: true` | L366 indexes `TestCaseResult.createdAt`, which the schema doesn't define |
-| `WebhookEndpoint` | `authorisationConfirmedAt` (required) | L80; must be confirmed again when the URL changes |
+| `WebhookEndpoint` | `authorisationConfirmedAt` (required) | L80; must be confirmed again on any URL change |
+| `WebhookEndpoint` | `version` | Stopping stale updates (section 25) |
+| `WebhookEndpoint` | `encryptedUrl` and `origin`, replacing `url` | Section 7 |
 | `Project` | `deletingAt` | Safe project deletion (section 15) |
-| `WebhookEndpoint` | `credentialsRequired` | Blocking runs after an origin change (section 7) |
+| `WebhookEndpoint` | `credentialsRequired` | Blocking runs after a URL change (section 25) |
 | `WebhookEndpoint`, `TestRun.endpointSnapshot` | `signatureHeader` | Configurable signing (section 20) |
 | `TestSuite.scenarios` | `events` | Section 2 |
 | `TestSuite.scenarios` | `expectedOutcome` (timeout scenarios only) | Section 13 |
@@ -495,9 +535,11 @@ No automatic expiry (TTL) in the MVP, because reports depend on the attempts.
 |---|---|
 | Response received | Passed if the status and all assertions match, otherwise failed |
 | Timeout | **Failed**, unless a timeout scenario expects it (see below) |
-| DNS failure, including DNS that never answers | **Inconclusive** |
+| DNS failure, including DNS that never answers | **Inconclusive**, reason `destination_unavailable` |
 | Connection refused or TLS error | Inconclusive |
-| Blocked by the URL policy | Inconclusive, reason `target_blocked` |
+| Blocked by the URL policy | Inconclusive, also `destination_unavailable`, so a report doesn't reveal which names are private |
+| Stored URL or credentials can't be decrypted | Inconclusive, reason `credentials_unreadable`; nothing is sent |
+| A JSON assertion on a body larger than 32 KiB | Inconclusive, reason `response_too_large` |
 | Run time limit or internal error | Inconclusive |
 
 - A case, and then a run, is `failed` if anything failed, otherwise `inconclusive` if anything was inconclusive, otherwise `passed`.
@@ -567,8 +609,11 @@ Tested with a prototype: 503, 503, 200 passed; timeout, 200 passed; 503 three ti
 | Run time limit | 120 seconds; unfinished cases become inconclusive |
 | Payload size, per event / per suite | 32 KB / 256 KB |
 | Request body, suite routes / other routes | 1 MB / 100 KB |
-| Response preview | 8 KiB |
+| Response body read / stored | 32 KiB / 8 KiB |
+| Endpoints per project | 50 |
 | Queued runs per user | 5, then 429 |
+
+Rate limits and the limit on outbound requests are in section 27.
 
 **Reason.** Checking the worst case up front gives a clear error when saving, instead of a run that can never finish. The 1 MB limit leaves room for escaping when a JSON payload is sent inside a JSON request.
 
@@ -612,7 +657,7 @@ Tested with a prototype: 503, 503, 200 passed; timeout, 200 passed; 503 three ti
 - Find the current suite, and the current scenario by `scenarioId`. Use the suite's current endpoint.
 - Create a new run holding only that scenario, with its own full snapshot (section 3) and `retryOf: { run, caseResult }`.
 - The original run, case and attempts aren't touched. The link is stored only on the new run.
-- Return 409 with a clear message if the original run hasn't finished, the suite or scenario no longer exists, the scenario is disabled, the endpoint is inactive, or the endpoint needs new credentials (section 7).
+- Return 409 with a clear message if the original run hasn't finished, the suite or scenario no longer exists, the scenario is disabled, the endpoint is inactive, or the endpoint needs new credentials (section 25).
 - The normal limits apply, including the queued-run limit.
 - If `suiteVersion` differs from the original, the UI says the suite was edited in between, so the two reports aren't read as a like-for-like comparison.
 
@@ -665,7 +710,8 @@ Tested with a prototype: 503, 503, 200 passed; timeout, 200 passed; 503 three ti
 - Run it inside the API request. The endpoint's timeout applies, and the whole request never takes longer than 10 seconds, including DNS.
 - Return the outcome, status, latency and error category. Don't store it, and don't call it passed or failed.
 - Return 409 if the endpoint is inactive, needs credentials or has a running run, or if its project is being deleted.
-- Limit it to 5 per minute per user, then 429.
+- Read the URL, flags and encrypted credentials in one query (section 25).
+- Limit it to 5 per minute per user and 10 per minute per destination, with at most 5 running at once (section 27).
 
 **Reason.** Sharing one delivery service means there is only one place to get security right. A single short request is a reasonable exception to the worker rule, because the user is waiting for the answer and a queued run would be more complex.
 
@@ -747,7 +793,7 @@ Tested with a prototype: 503, 503, 200 passed; timeout, 200 passed; 503 three ti
 
 ## 22. Effect on existing Phase 0 files
 
-Nothing has been changed yet. Later phases will extend:
+The Phase 1 rows are done. Later phases will change:
 
 | File | Addition | Phase |
 |---|---|---|
@@ -755,14 +801,20 @@ Nothing has been changed yet. Later phases will extend:
 | `server/package.json`, new `server/tests/setup.js` | Test setup file (section 19) | 1 |
 | `server/src/app.js` | JSON parsing, ready check, routes, 404 and error handlers | 1 |
 | `server/src/server.js` | Wait for indexes, mark ready | 1 |
-| `server/src/config/env.js`, `server/.env.example` | `ENCRYPTION_KEY`, `DEV_ALLOWED_TARGET_ORIGIN` | 2 |
+| `server/src/config/env.js`, `server/.env.example`, `server/tests/setup.js` | `ENCRYPTION_KEY`, `HOST`, `DEV_ALLOWED_TARGET_ORIGIN`, `BLOCKED_TARGET_RANGES` | 2 |
+| `server/src/server.js`, `client/vite.config.js` | Listen on `HOST`; point the proxy at `127.0.0.1` | 2 |
+| `server/src/models/WebhookEndpoint.js` | Replace `url` with `encryptedUrl` and `origin`; add `version` | 2 |
+| `server/src/models/TestRun.js` | Replace `displayUrl` with `origin`, and `execution.url` with `execution.encryptedUrl` | 2 |
+| `server/src/middleware/errors.js` | Stop logging raw error objects (section 26) | 2 |
+| `server/src/services/access.service.js` | Ownership rule for endpoints | 2 |
+| `server/tests/models.test.js`, `projects.test.js`, `errors.test.js` | Use the new fields; expect a safe log entry instead of the raw message | 2 |
 | `server/package.json` | `undici@7`, `ipaddr.js@2` | 2 |
 | `server/src/server.js` | Start the worker, handle shutdown | 4 |
 | `server/src/app.js`, `server/src/server.js` | Serve the built client (section 18) | 6 |
 
 ## 23. Owner decisions
 
-All open questions from earlier revisions are settled.
+All open questions are settled, including those raised by revision 5.
 
 | Decision | Section |
 |---|---|
@@ -774,7 +826,19 @@ All open questions from earlier revisions are settled.
 | Deleting a project deletes everything in it, but not while a run is running | 15 |
 | Old reports are never changed | 16 |
 | Header values are encrypted, masked, and re-entered to change | 7 |
-| Changing an endpoint's origin clears its secret and custom headers, and blocks runs until credentials are entered | 7 |
+| **Any** URL change clears the secret and custom headers, needs new confirmation, and blocks runs until credentials are entered. This replaces the earlier rule, which applied only to origin changes | 25 |
+| Every endpoint update checks a version; a stale one returns 409 | 25 |
+| The complete URL is encrypted and only shown masked | 7 |
+| The encryption key, tag length, AAD and fail-closed rules | 7 |
+| Redact before cutting; allowlist response headers; log safe codes only | 26 |
+| Rate limits per user, endpoint and destination, and a limit on outbound requests | 27 |
+| Extra blocked addresses, a resolver with a time limit, and list-style lookup results | 4 |
+| Mock receiver limits and loopback binding | 5 |
+| New runs are limited to 20 per minute per destination, across all users | 27 |
+| URL paths and queries are always hidden in responses and logs | 7 |
+| Blocked and unresolved destinations give the same client-facing error and the same report reason | 4, 13 |
+| The API listens on `127.0.0.1` unless `HOST` is set | 5 |
+| Revision 5 is approved for Phases 2 to 7 | All |
 | `undici` and `ipaddr.js` may be added, with connection-time checks and pinning | 4 |
 | Ownership goes through `Project`, without copied owner fields | 6 |
 | Case results and attempts stay in separate collections | 8 |
@@ -785,7 +849,7 @@ All open questions from earlier revisions are settled.
 **Details added while applying these decisions**
 
 1. An expected timeout passes only if the connection was made; otherwise it is inconclusive (section 13).
-2. After an origin change, the user can confirm that the new destination needs no credentials, so the endpoint isn't blocked forever (section 7).
+2. After a URL change, the user can state that the new URL needs no credentials, so the endpoint isn't blocked forever (section 25).
 3. Deleting a project also removes its queued runs. Only a running run blocks deletion (section 15).
 
 ## 24. Assignment requirements check
@@ -804,3 +868,198 @@ All open questions from earlier revisions are settled.
 | Submitted within 72 hours (L786) | Seven phases in brief section 12 | Owner to track; the start time isn't recorded |
 
 Nothing in the approved design conflicts with the brief's scope. It departs from the brief's text in these places, each explained in its section: exact payload strings instead of objects (2), the `undici` package's `fetch` (4), required crash recovery (11), no expiry index (9) and a configurable signature header (20).
+
+---
+
+# Phase 2 security review
+
+## 25. Endpoint updates
+
+**Verified issue (genuine, critical).** Two updates at the same time can send old credentials to a new host, and revision 4 contradicted itself on whether stored header values survive a URL change.
+
+**Evidence**
+- Tested on the Phase 1 model: one update changed the URL and cleared the credentials, and a stale one then wrote the old values back. The result was the new URL, the old secret, the old header and `credentialsRequired: false`.
+- Tested: with a version in the filter, the stale write matched nothing.
+- Tested: filtering on the old URL isn't enough. If the URL changes away and back, that filter matches again, while the version doesn't.
+- Revision 4 said that a header without a value keeps its stored one, and also that an origin change removes all headers. An edit form could send both at once.
+
+**Final decision**
+- Add `version`, starting at 1. Every update must send the version it was based on, and increases it. A missing version returns 400; an old one returns 409.
+- Each update is one `findOneAndUpdate` filtered on `_id`, owned project and `version`. DNS checks happen before it, so a slow check can't hide a change.
+- Runs, re-runs and connection tests read `encryptedUrl`, `origin`, `active`, `credentialsRequired`, `signatureHeader` and the encrypted credentials in **one query**. They never load the endpoint and its credentials separately.
+
+**What an update does**
+
+| Update | Result |
+|---|---|
+| URL not changed, header sent without a value | Keeps the stored value |
+| URL not changed, header left out of the list | Removes it |
+| URL not changed, `signingSecret` left out / `null` | Keeps it / removes it |
+| **Any URL change** | Needs `authorisationConfirmed: true`, otherwise 400. Removes the stored secret and all headers in the same write |
+| URL changed and a header has no value | 400; nothing changes. Stored values are never reused |
+| URL changed with new credentials in the same request | Saves them, encrypted for the new origin |
+
+- URLs are compared after `new URL()` normalises them, so adding `:443` isn't a change, but a different path or query is. If the stored URL can't be decrypted, any submitted URL counts as a change.
+- `credentialsRequired` becomes true if the URL changes on an endpoint that had credentials or was already blocked. A second URL change can't clear it.
+- It becomes false only when one request contains both `signingSecret` and `headers`. Either can be empty (`null` or `[]`), which states that none is needed and removes anything stored.
+- While it is true, runs, re-runs and connection tests return 409 with the code `credentials_required`.
+
+**Reason.** A version catches every kind of stale write, including two people editing headers. Applying the URL rule to any change is stricter than an origin rule, and right for shared hosts, where another path can belong to someone else.
+
+**Required tests**
+- Pause a header update after its read, complete a URL change, then resume: 409 and no stored credentials.
+- Two updates from the same version: one succeeds and one gets 409.
+- Change the path only: credentials are cleared, confirmation is required and runs are blocked. Adding `:443` changes nothing.
+- Change the URL and send a header without a value: 400, endpoint unchanged.
+- Change the URL twice before entering credentials: still blocked.
+- State that no credentials are needed: unblocked, and nothing remains stored.
+- Change the URL while a run or connection test is being created: it uses the old pair or the new pair, never a mix.
+- Another user's endpoint returns 404 for reading, updating, deleting, testing and running.
+
+## 26. Redaction and safe logging
+
+**Verified issue (genuine, critical).** Receivers can echo credentials back, and errors can contain them. Revision 4 replaced only exact matches in the response body.
+
+**Evidence**
+- Tested: cutting the body at 8 KiB first left most of a secret visible at the cut.
+- Tested: an `undici` 7.30.5 error for an invalid header value contains that value, and an invalid-URL error contains the URL. `server/src/middleware/errors.js:28` logs the whole error object.
+- `DeliveryAttempt.responseHeadersRedacted` and `TestCaseResult.assertionResults.actual` had no rule for what may be stored.
+- Tested: a first prototype used one regular expression covering every encoding. Crafted text kept it busy for over a minute, which would freeze the server. The design below took about 40 ms at the limits in section 7.
+
+**Final decision: redaction**
+- Order: read up to 32 KiB, evaluate assertions on the raw data in memory, redact, cut to 8 KiB, store. Raw data is never stored or logged.
+- Values to hide: the signing secret, the signature, every custom header value, the full URL, its path with query, each query value, and path segments of 16 characters or more. For a value such as `Bearer abc`, also hide the part after the scheme, and for `Basic`, the decoded text and password.
+- Find them as plain text, in JSON-escaped form and in URL-encoded form. Decode the text once for each form, then use a search whose time grows in line with the text size (KMP). Don't build regular expressions from secrets.
+- If the body was cut at 32 KiB, discard its last part, 6 times the longest value, so half a secret can't remain at the end.
+- Don't search bodies for values shorter than 6 characters. Replacing `1` everywhere would make previews useless. They are still masked in the stored request headers.
+- Apply the same function to the request body preview, response body, stored response headers, and the `expected` and `actual` values of assertions. Cut `actual` to 256 characters afterwards.
+
+**Final decision: response headers.** Store only `Content-Type`, `Content-Length`, `Date`, `Retry-After` and `Location`, with `Location` reduced to its origin. A header assertion can check any other header except `Set-Cookie`, and stores only its redacted `actual`.
+
+**Final decision: logging**
+- Validate URLs and header values with Zod first, so library errors are rare.
+- The delivery, DNS, URL and encryption code turns every error into a fixed code, such as `TIMEOUT` or `TLS_ERROR`, and drops the original error and its `cause`.
+- The central error handler logs the method, route, error name, code and stack positions. It never logs the message, `cause` or other properties.
+- Logs may include endpoint, run and user IDs. They never include URLs, paths of target URLs, headers, payloads or secrets.
+
+**Reason.** Assertions need real data and reports must not keep it, so redaction sits exactly between the two. A fixed code can't contain a secret, while an error message can.
+
+**Required tests**
+- A receiver echoes a token in full, without `Bearer`, JSON-escaped, URL-encoded, in a header, in `Location` and in JSON, with assertions on each. The token appears nowhere in the stored attempt or case result.
+- A secret across the 8 KiB cut, and another across the 32 KiB limit, leave no fragment.
+- Hostile text and header values at the maximum size are processed in under one second.
+- A one-character header value doesn't change the body preview.
+- Headers outside the allowlist aren't stored, and an assertion on `Set-Cookie` is rejected.
+- Force a failure in each step with a marker value in the URL, a header and the secret. Captured logs never contain it.
+
+## 27. Rate limits and concurrency
+
+**Verified issue (genuine).** Brief L471 requires limits on run creation per user and per endpoint. Revision 4 had only a cap of 5 queued runs, which refills as they finish, and nothing limited traffic to one destination.
+
+**Evidence.** The only limiter in the code covers login by IP address (`server/src/middleware/rateLimits.js`). Saving an endpoint also triggers DNS lookups, with no limit at all.
+
+**Final decision**
+
+| Action | Per user | Per endpoint | Per destination, all users |
+|---|---|---|---|
+| Connection test | 5 per minute | - | 10 per minute |
+| New run, including re-runs | 10 per minute | 10 per minute | 20 per minute |
+| Creating an endpoint or changing its URL | 20 per minute | - | - |
+
+- A destination is the hostname, ignoring the port and letter case, so different ports, paths or endpoints share one limit. Runs and connection tests have separate counters.
+- Check in this order: login, user limit, validation, ownership, then endpoint and destination limits. Another user's endpoint returns 404 without using up its destination limit.
+- Rejected requests also count. Every 429 has the same message and a `Retry-After` header.
+- Keys use the user ID, not the IP address. Use the installed `express-rate-limit`.
+
+**Outbound requests.** At most 10 at once for the whole process: 5 for the worker and 5 for connection tests. A sixth connection test gets 429 at once and isn't queued. Because each side has its own share, users can't block the worker by testing connections. At most 10 save-time DNS lookups run at once.
+
+**Reason.** The destination limit is higher than the user limit on purpose. If they were equal, one user could use up a host's limit and block everyone else who tests it.
+
+**Required tests**
+- The sixth connection test and the eleventh new run in a minute return 429, even when each run finishes at once. Re-runs count.
+- Two users testing one host share its limit, and so do two endpoints or two ports on it.
+- Another user's endpoint returns 404 and doesn't use the destination limit.
+- The sixth simultaneous connection test returns 429, and the worker still sends.
+- Never more than 10 outbound requests are open at once.
+- Limits reset after a minute, tested with a controlled clock.
+
+## 28. Security review findings
+
+**Source.** Frigga Code0 reviewed revision 4 and commit `ee5e88d`. Its Security Reviewer agent made an independent second pass. Both outputs were read in full from the owner's local session log. Each claim was then checked against the design, the code or a test.
+
+**Result.** All 12 Security Reviewer findings are genuine. There are no false positives. The reviewer ran no code, so the claims it marked as unverified were tested here.
+
+| # | Severity | Security Reviewer finding | Independent check | Section |
+|---|---|---|---|---|
+| 1 | High | Concurrent updates can pair old credentials with a new origin | Reproduced on the Phase 1 model | 25 |
+| 2 | High | "Keep the stored header value" contradicts "clear on origin change" | Confirmed in revision 4, section 7 | 25 |
+| 3 | Medium | Response headers and assertion values aren't redacted | Confirmed in both models | 26 |
+| 4 | Medium | Exact matching misses common echoes | Confirmed. The obvious regular-expression fix is itself unsafe | 26 |
+| 5 | Medium | Invalid header values can reach the logs | Confirmed on `undici` 7.30.5, which the reviewer couldn't test | 7, 26 |
+| 6 | Medium | `ENCRYPTION_KEY` has no format | Confirmed. One typo gave a 10-byte key | 7 |
+| 7 | Medium | Ciphertext isn't bound to its context, and the tag length isn't fixed | Confirmed, including the 4-byte tag | 7 |
+| 8 | Medium | Decryption failure and key changes are undefined | Confirmed | 7 |
+| 9 | Medium | Saving an endpoint triggers unlimited DNS lookups | Confirmed. The thread-pool problem goes away with the new resolver | 4, 27 |
+| 10 | Medium | The run rate limit doesn't exist | Confirmed at L471 | 27 |
+| 11 | Low | URL tokens are stored in plain text | Confirmed in both models | 7 |
+| 12 | Low | A public address isn't always external | Confirmed for `168.63.129.16` | 4 |
+
+Its two wording conflicts are also settled in section 25: confirmation is needed on any URL change, and a second change can't clear `credentialsRequired`.
+
+**Further findings from the main Code0 review**
+
+| Finding | Check | Section |
+|---|---|---|
+| `lookup` must return a list | Tested | 4 |
+| `dns.lookup` can't be cancelled; use `Resolver` | `Resolver` tested. Code0 hadn't tested it | 4 |
+| Block HookBench's own hostname | Covered by blocking its own addresses and `BLOCKED_TARGET_RANGES` | 4 |
+| The API listens on every network interface | Confirmed in `server.js` | 5 |
+| The allowed origin could be HookBench's or MongoDB's port | Confirmed | 5 |
+| `timingSafeEqual` throws on different lengths | Tested | 5 |
+| Mock receiver has no limits | Confirmed | 5 |
+| No limits on header count, size or URL length | Confirmed at L600 | 4, 7 |
+| Block `Expect` and `Content-Encoding` | Tested | 7 |
+| Very short values garble previews | Confirmed | 26 |
+| Add destination and concurrency limits, keyed by user ID | Confirmed | 27 |
+
+**Where the two Code0 reviews differed**
+- The main review first suggested filtering updates on the old URL. The version field is better, as the test in section 25 shows. Code0 changed its own advice to this too.
+- The main review first suggested confirming authorisation only on origin changes, and masking only the query string. The owner chose the stricter options: any URL change, and encrypting the whole URL.
+
+## 29. Before Phase 2
+
+**Conflicts with the assignment brief**
+
+| Brief | Design | Why |
+|---|---|---|
+| L259 stores `url` as plain text | `encryptedUrl` and `origin` | Owner decision |
+| L169 shows the endpoint's configuration | The path and query are never shown, so users must retype the URL to change it | Follows from encrypting it |
+| L109 uses Node's `fetch` | `fetch` from the `undici` package | Needed for IP pinning (section 4) |
+| L452 says to log error details internally | Logs have codes and stack positions, but no messages | Messages can contain secrets |
+
+Limits on runs (L471), redaction (L472, L647), a safe subset of response headers (L110) and the loopback-only mock receiver (L543) now match the brief more closely than revision 4 did.
+
+**Dependencies on the supported Node versions (22.12 or newer)**
+
+| Package | Version | Needs Node | Tested on |
+|---|---|---|---|
+| `undici` (new) | 7.30.5 | 20.18.1 | 22.12.0, 22.24.0, 25.9.0 |
+| `ipaddr.js` (new) | 2.5.0 | 10 | Same |
+| `express-rate-limit` (installed) | 8.7.6 | 16 | 22.12.0 and 25.9.0, in the Phase 1 tests |
+| Built-in `crypto` and `dns.promises.Resolver` | - | - | 22.12.0, 22.24.0, 25.9.0 |
+
+`npm audit` reported no known vulnerabilities for the two new packages. Nothing else needs to be installed. Node 20 isn't supported, because the installed `helmet` 9 and `concurrently` 10 need Node 22.
+
+**Remaining limitations**
+- **Counters are kept in memory.** Rate limits reset on restart and apply to one server process.
+- **Destination limits work by hostname.** Someone with many hostnames for one server can get around them. A busy shared host can also reach its limit because of other users.
+- **The per-endpoint run limit can't be reached first**, because an endpoint has one owner and the user limit is also 10. It is kept for L471, and matters if the two values ever differ.
+- **Hostnames stay readable in the database**, so a token in a subdomain isn't protected.
+- **Payloads aren't encrypted.** The UI should say not to put real secrets in them.
+- **Redaction can't catch everything**, such as a value that is hashed, reversed, split, encoded twice or shorter than 6 characters.
+- **Timing may still hint** whether a hostname is private or nonexistent, even with identical messages.
+- **One encryption key, no rotation.** Anyone with both the key and the database can read everything.
+- **Own public address.** Behind a router, it must be added to `BLOCKED_TARGET_RANGES` by hand.
+- **Checks inside the app don't replace outbound firewall rules.**
+
+**Confirmed by the owner:** the limit of 20 new runs per minute per destination, always hiding the URL path, one shared reason for blocked and nonexistent destinations, and `HOST` defaulting to `127.0.0.1`.

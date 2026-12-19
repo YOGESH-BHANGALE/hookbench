@@ -25,7 +25,7 @@
 
 ## Screenshot
 
-_Not added yet. To be captured by hand from the Code0 session and saved as `docs/code0/activity-01-architecture-review.png`. Remove any personal data first._
+**PENDING.** To be captured by hand from the Code0 session and saved as `docs/code0/screenshots/activity-01.png`. Remove any personal data first.
 
 ## Original output
 
