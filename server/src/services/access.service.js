@@ -1,8 +1,8 @@
-import { Project } from '../models/index.js';
+import { Project, WebhookEndpoint } from '../models/index.js';
 import { HttpError } from '../utils/httpError.js';
 
 // All ownership rules live in this file. Only Project stores an owner; other
-// records will be reached through their project when their routes are added.
+// records are reached through their project.
 
 // The filter is part of the query, so reads, updates and deletes are all scoped.
 export function ownedProject(userId, projectId) {
@@ -14,4 +14,26 @@ export async function requireOwnedProject(userId, projectId) {
   const project = await Project.findOne(ownedProject(userId, projectId));
   if (!project) throw new HttpError(404, 'Project not found');
   return project;
+}
+
+// For creating or changing something inside a project.
+export async function requireChangeableProject(userId, projectId) {
+  const project = await requireOwnedProject(userId, projectId);
+  if (project.deletingAt) throw new HttpError(409, 'Project is being deleted');
+  return project;
+}
+
+// A filter for records that belong to one of the user's projects.
+export async function inOwnedProject(userId, recordId) {
+  return { _id: recordId, project: { $in: await Project.distinct('_id', { owner: userId }) } };
+}
+
+// Loads the URL, flags and encrypted credentials in one query. Loading them
+// separately could combine an old secret with a new URL.
+export async function requireOwnedEndpoint(userId, endpointId) {
+  const endpoint = await WebhookEndpoint.findOne(await inOwnedProject(userId, endpointId)).select(
+    '+encryptedUrl +headers +encryptedSecret',
+  );
+  if (!endpoint) throw new HttpError(404, 'Endpoint not found');
+  return endpoint;
 }

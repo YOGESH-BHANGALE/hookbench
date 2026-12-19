@@ -16,8 +16,8 @@ const scenarioSnapshotSchema = scenarioSchema
 const endpointSnapshotSchema = new Schema(
   {
     name: String,
-    // Without the query string, which may contain tokens.
-    displayUrl: String,
+    // Without the path and query string, which may contain tokens.
+    origin: String,
     method: String,
     signatureHeader: String,
   },
@@ -26,7 +26,7 @@ const endpointSnapshotSchema = new Schema(
 
 // Needed to execute the run, never shown, and removed when the run ends.
 const executionSchema = new Schema(
-  { url: String, headers: [encryptedHeader], encryptedSecret: String },
+  { encryptedUrl: String, headers: [encryptedHeader], encryptedSecret: String },
   { _id: false },
 );
 

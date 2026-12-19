@@ -208,6 +208,8 @@ The owner ran a Frigga CodeZero architecture review and supplied its output afte
 
 **DNS resolver.** Use a new `dns.promises.Resolver` for each lookup, with `resolve4` and `resolve6`, a 3-second limit and `cancel()`. Don't use `dns.lookup`: it can't be cancelled and shares Node's four-thread pool. Tested: while 12 lookups hung, another finished in under 300 ms, and the hung ones ended on time. This resolver doesn't read the hosts file, so names defined only there don't work.
 
+**Fallback, added in Phase 2.** If no DNS server can be reached at all (`ECONNREFUSED`), use the operating system's `dns.lookup` within the same 3 seconds. Found in testing: on the owner's Windows machine, Node 25.9 doesn't read the DNS settings and asks `127.0.0.1`, so every public name was refused. Node 22 isn't affected. Fallback answers go through the same address checks and pinning, but the lookup itself can't be cancelled, so on such a machine many unanswered names could slow down others.
+
 **Extra blocked addresses**
 - `168.63.129.16`, Azure's internal platform address. Tested: `ipaddr.js` calls it an ordinary public address. The metadata addresses `169.254.169.254`, `100.100.100.200`, `192.0.0.192` and `fd00:ec2::254` are already covered by the range check.
 - Every address of HookBench's own network interfaces.

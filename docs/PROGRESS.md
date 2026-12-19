@@ -2,14 +2,14 @@
 
 Read this first when resuming in a new session. Design rules are in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md), and Code0 evidence is in [code0/ACTIVITY_LOG.md](code0/ACTIVITY_LOG.md).
 
-**Now:** Phase 2, in progress.
+**Now:** Phase 2 is finished. Waiting for the owner to run Code0 activity 3. Phase 3 starts after that.
 
 | Phase | Work | Status | Commit |
 |---|---|---|---|
 | 0 | Workspace, health endpoint, CI file | Done | `b20f861` |
 | 1 | Accounts, projects, validation, errors, models | Done | `ee5e88d` |
-| 2 | Endpoints, URL safety, encryption, connection test, mock receiver | In progress | |
-| - | **Code0 activity 3: endpoint security review** | Waiting for Phase 2 | |
+| 2 | Endpoints, URL safety, encryption, connection test, mock receiver | Done | "feat: add secure endpoint management" |
+| - | **Code0 activity 3: endpoint security review** | **Waiting for the owner** | |
 | 3 | Test suites and scenarios (API) | Not started | |
 | 4 | Runs, worker, delivery, assertions, redaction | Not started | |
 | 5 | All React screens | Not started | |

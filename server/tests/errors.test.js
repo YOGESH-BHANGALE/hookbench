@@ -46,11 +46,14 @@ describe('error responses', () => {
     assert.deepEqual(unknown.body, { error: 'Not found' });
   });
 
-  it('logs an unexpected error but does not reveal it', async () => {
+  it('hides an unexpected error and logs where it happened, but not its message', async () => {
     const { auth } = await registerUser(request);
     const log = mock.method(console, 'error', () => {});
     const broken = mock.method(User, 'findById', () => {
-      throw new Error('secret internal detail');
+      throw Object.assign(new Error('secret internal\n    at detail'), {
+        code: 'EBROKEN',
+        cause: new Error('secret cause'),
+      });
     });
 
     const response = await request.get('/api/auth/me').set(auth);
@@ -59,7 +62,9 @@ describe('error responses', () => {
 
     assert.equal(response.status, 500);
     assert.deepEqual(response.body, { error: 'Internal server error' });
-    assert.match(String(log.mock.calls[0].arguments[1]), /secret internal detail/);
+    const logged = log.mock.calls[0].arguments.map(String).join(' ');
+    assert.match(logged, /GET \/api\/auth\/me failed: Error \(EBROKEN\)\n\s+at .+errors\.test\.js/);
+    assert.doesNotMatch(logged, /secret|detail/);
   });
 
   it('sends security headers and hides the framework', async () => {
@@ -71,17 +76,66 @@ describe('error responses', () => {
 });
 
 describe('server configuration', () => {
+  function start(overrides) {
+    return spawnSync(
+      process.execPath,
+      [path.resolve(import.meta.dirname, '../src/server.js')],
+      { env: { ...process.env, ...overrides }, encoding: 'utf8', timeout: 20_000 },
+    );
+  }
+
+  function assertRefused(overrides, message) {
+    const result = start(overrides);
+    assert.equal(result.status, 1, JSON.stringify(overrides));
+    assert.match(result.stderr, message);
+    return result.stderr;
+  }
+
   it('refuses to start without a strong JWT_SECRET and does not print it', () => {
     for (const JWT_SECRET of ['', 'too-short-key']) {
-      const result = spawnSync(
-        process.execPath,
-        [path.resolve(import.meta.dirname, '../src/server.js')],
-        { env: { ...process.env, JWT_SECRET }, encoding: 'utf8', timeout: 20_000 },
-      );
-
-      assert.equal(result.status, 1);
-      assert.match(result.stderr, /JWT_SECRET: must be at least 32 characters/);
-      assert.doesNotMatch(result.stderr, /too-short-key/);
+      const output = assertRefused({ JWT_SECRET }, /JWT_SECRET: must be at least 32 characters/);
+      assert.doesNotMatch(output, /too-short-key/);
     }
+  });
+
+  it('refuses to start without a complete ENCRYPTION_KEY and does not print it', () => {
+    // The last key has one wrong character. Node alone would accept it as 10 bytes.
+    const keys = ['', 'cd'.repeat(16), 'cd'.repeat(32).slice(1), `${'cd'.repeat(10)}zz${'cd'.repeat(21)}`];
+    for (const ENCRYPTION_KEY of keys) {
+      const output = assertRefused(
+        { ENCRYPTION_KEY },
+        /ENCRYPTION_KEY: must be exactly 64 hexadecimal characters/,
+      );
+      assert.doesNotMatch(output, /cdcd/);
+    }
+  });
+
+  it('refuses an unsafe DEV_ALLOWED_TARGET_ORIGIN', () => {
+    const DEV_ALLOWED_TARGET_ORIGIN = 'http://127.0.0.1:4000';
+    assertRefused({ DEV_ALLOWED_TARGET_ORIGIN, NODE_ENV: 'production' }, /in production/);
+    assertRefused({ DEV_ALLOWED_TARGET_ORIGIN, HOST: '0.0.0.0' }, /HOST is a loopback address/);
+
+    for (const origin of [
+      'http://localhost:4000',
+      'https://127.0.0.1:4000',
+      'http://192.168.1.5:4000',
+      'http://127.0.0.1',
+      'http://127.0.0.1:4000/path',
+    ]) {
+      assertRefused({ DEV_ALLOWED_TARGET_ORIGIN: origin }, /must look like/);
+    }
+
+    const MONGODB_URI = 'mongodb://user:pass@127.0.0.1:4100,127.0.0.1:4200/db';
+    for (const port of [4000, 4100, 4200, 27017]) {
+      const output = assertRefused(
+        { DEV_ALLOWED_TARGET_ORIGIN: `http://127.0.0.1:${port}`, PORT: '4000', MONGODB_URI },
+        /must not use the port of HookBench or MongoDB/,
+      );
+      assert.doesNotMatch(output, /user|pass/);
+    }
+  });
+
+  it('refuses an invalid BLOCKED_TARGET_RANGES', () => {
+    assertRefused({ BLOCKED_TARGET_RANGES: '203.0.113.0/24, nonsense' }, /BLOCKED_TARGET_RANGES/);
   });
 });

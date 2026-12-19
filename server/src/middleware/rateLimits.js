@@ -1,5 +1,5 @@
 import { rateLimit } from 'express-rate-limit';
-import { HttpError } from '../utils/httpError.js';
+import { HttpError, tooManyRequests } from '../utils/httpError.js';
 
 // Slows down password guessing. Counts are kept in memory, per IP address, so
 // they reset on restart and are not shared between server processes.
@@ -11,4 +11,28 @@ export function createAuthRateLimit(limit) {
     legacyHeaders: false,
     handler: (req, res, next) => next(new HttpError(429, 'Too many attempts, try again later')),
   });
+}
+
+// Counts requests per key, such as a user ID. Rejected requests count as well.
+function createRateLimit({ limit, windowMs, key, skip = () => false }) {
+  return rateLimit({
+    windowMs,
+    limit,
+    skip,
+    keyGenerator: key,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (req, res, next) => next(tooManyRequests()),
+  });
+}
+
+// Must run after requireAuth.
+export function createUserRateLimit(options) {
+  return createRateLimit({ ...options, key: (req) => req.user.id });
+}
+
+// Shared by all users, so together they cannot flood one host. Different ports
+// and paths share a limit. Must run after loadEndpoint.
+export function createDestinationRateLimit(options) {
+  return createRateLimit({ ...options, key: (req) => new URL(req.endpoint.origin).hostname });
 }

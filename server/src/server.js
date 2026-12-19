@@ -5,9 +5,9 @@ import { env } from './config/env.js';
 const app = createApp();
 
 // Express 5 passes startup errors, such as a port already in use, to this callback.
-app.listen(env.PORT, (error) => {
+app.listen(env.PORT, env.HOST, (error) => {
   if (error) throw error;
-  console.log(`API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+  console.log(`API listening on http://${env.HOST}:${env.PORT} (${env.NODE_ENV})`);
 });
 
 // Listen first: /api/health can then report a database outage instead of being unreachable.

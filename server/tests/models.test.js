@@ -148,13 +148,14 @@ describe('models', () => {
     const endpoint = await WebhookEndpoint.create({
       project: newId(),
       name: 'Receiver',
-      url: 'https://example.com/hook',
+      origin: 'https://example.com',
+      encryptedUrl: 'cipher-url',
       authorisationConfirmedAt: new Date(),
       headers: [{ name: 'X.Api.$Key', encryptedValue: 'cipher-header' }],
       encryptedSecret: 'cipher-secret',
     });
     const created = await TestRun.create(
-      run({ execution: { url: 'https://example.com/hook?token=abc' }, claimToken: 'claim' }),
+      run({ execution: { encryptedUrl: 'cipher-run-url' }, claimToken: 'claim' }),
     );
 
     const stored = JSON.stringify([
@@ -162,7 +163,7 @@ describe('models', () => {
       await TestRun.findById(created._id),
     ]);
 
-    assert.doesNotMatch(stored, /cipher|token=abc|claim/);
+    assert.doesNotMatch(stored, /cipher|claim/);
   });
 
   it('does not let a project change owner or a run change project', async () => {

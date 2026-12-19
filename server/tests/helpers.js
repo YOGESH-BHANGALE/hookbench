@@ -30,3 +30,15 @@ export async function registerUser(request, overrides = {}) {
   const { user, token } = response.body;
   return { user, token, credentials, auth: { Authorization: `Bearer ${token}` } };
 }
+
+// Starts an HTTP server on a free local port.
+export async function startServer(server) {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    origin: `http://127.0.0.1:${server.address().port}`,
+    close() {
+      server.closeAllConnections();
+      return new Promise((resolve) => server.close(resolve));
+    },
+  };
+}

@@ -20,7 +20,8 @@ async function fillProject(projectId, userId, runStatus) {
   const endpoint = await WebhookEndpoint.create({
     project: projectId,
     name: 'Receiver',
-    url: 'https://example.com/hook',
+    origin: 'https://example.com',
+    encryptedUrl: 'cipher-url',
     authorisationConfirmedAt: new Date(),
   });
   const suite = await TestSuite.create({

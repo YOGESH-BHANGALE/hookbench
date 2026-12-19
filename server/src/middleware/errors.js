@@ -18,18 +18,32 @@ function toHttpError(error) {
   return null;
 }
 
+// Only the kind of error and where it happened. The message is left out because
+// it can contain a URL, a header value or a payload.
+function describeError(error) {
+  const name = error?.name ?? 'Error';
+  const code = /^\w+$/.test(error?.code) ? ` (${error.code})` : '';
+  const positions = String(error?.stack ?? '')
+    .replace(String(error?.message), '')
+    .split('\n')
+    .filter((line) => /^\s+at .+:\d+:\d+\)?$/.test(line));
+  return [`${name}${code}`, ...positions].join('\n');
+}
+
 // Express recognises an error handler by its four parameters.
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
 
   const known = toHttpError(error);
   if (!known) {
-    // Details go to the server log only.
-    console.error(`${req.method} ${req.path} failed:`, error);
+    const [path] = req.originalUrl.split('?');
+    console.error(`${req.method} ${path} failed: ${describeError(error)}`);
     return res.status(500).json({ error: 'Internal server error' });
   }
 
   const body = { error: known.message };
+  if (known.code) body.code = known.code;
   if (known.details) body.details = known.details;
+  if (known.retryAfterSeconds) res.set('Retry-After', String(known.retryAfterSeconds));
   return res.status(known.status).json(body);
 }

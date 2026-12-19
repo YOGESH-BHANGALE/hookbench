@@ -18,7 +18,7 @@ export function validate(schemas) {
       }
     }
 
-    if (details.length > 0) return next(new HttpError(400, 'Validation failed', details));
+    if (details.length > 0) return next(new HttpError(400, 'Validation failed', { details }));
 
     req.validated = validated;
     return next();
