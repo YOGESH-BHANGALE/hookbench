@@ -1,5 +1,5 @@
 import { createApp } from './app.js';
-import { connectDatabase } from './config/db.js';
+import { buildIndexes, connectDatabase } from './config/db.js';
 import { env } from './config/env.js';
 
 const app = createApp();
@@ -12,3 +12,11 @@ app.listen(env.PORT, (error) => {
 
 // Listen first: /api/health can then report a database outage instead of being unreachable.
 await connectDatabase(env.MONGODB_URI);
+
+try {
+  await buildIndexes();
+  console.log('Database ready');
+} catch (error) {
+  console.error(`Could not build the database indexes: ${error.message}`);
+  process.exit(1);
+}

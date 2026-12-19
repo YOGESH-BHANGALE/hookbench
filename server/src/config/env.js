@@ -14,6 +14,8 @@ const envSchema = z.object({
   MONGODB_URI: z
     .string('is required')
     .regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
+  // Required in every environment: a default would be a publicly known key.
+  JWT_SECRET: z.string('is required').min(32, 'must be at least 32 characters'),
 });
 
 const result = envSchema.safeParse(process.env);
