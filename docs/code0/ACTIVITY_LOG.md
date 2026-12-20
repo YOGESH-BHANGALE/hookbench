@@ -76,8 +76,11 @@ These changed `ScenarioEditor.jsx`, `SuiteBuilder.jsx`, `scenarioDraft.js`, `ui.
 
 ## Commit IDs in the original texts
 
-The commit messages were edited after the activities. This changed every commit ID, but no file in any commit. The prompts, Code0's answers and the screenshots still show the old IDs:
+The commit messages were edited after the activities. This changed every commit ID, but no file in any commit. The prompts and Code0's answers were left unchanged, so they still name the old IDs. The screenshots can show them too:
 
 | In the original text | Commit now |
 |---|---|
-
+| `ee5e88d` | `f69befa` |
+| `b633349` | `5876080` |
+| `5cdbb73` | `99525b0` |
+| `c2db6db` | `d725af8` |
