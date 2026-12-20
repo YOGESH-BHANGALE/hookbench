@@ -219,6 +219,22 @@ Run on 2026-12-20 by a script in Microsoft Edge 159, on the code after the corre
 
 Seen in the pictures of check 6: at 375 px, "Move down" is on the line below "Move up". Both work, but it looks untidy. Not changed.
 
+### Three checks repeated with screenshots
+
+Run on 2026-12-20 by a script in Microsoft Edge 159, through the screens of the running application, on commit `adba676`. This was also not manual testing by the project owner. The form was built by Code0 and corrected afterwards, so the results are about both together.
+
+| # | Steps | Observed | Result | Screenshots |
+|---|---|---|---|---|
+| 1 | Retry: first delay set to 450, then attempts from 3 to 2 | 2 delay fields became 1. The first delay was still 450 | PASS | [before](screenshots/automated-check-1-retry-before.png), [after](screenshots/automated-check-1-retry-after.png) |
+| 2 | Out of order: three events added to the first two, a different lowest status for each delivery, one event moved, then event 2 removed | Sending order 4, 5, 3, 2, 1 became 3, 4, 2, 1, because later events get a lower number. Lowest statuses 204, 205, 203, 202, 201 became 204, 205, 203, 201: only the range of the removed event is gone | PASS | [before](screenshots/automated-check-2-out-of-order-before.png), [after](screenshots/automated-check-2-out-of-order-after.png) |
+| 3 | Duplicate: number of deliveries emptied | The field stayed empty, also after leaving it. "One range per delivery" became disabled, with the hint "For one range per delivery, first enter 2 to 20 deliveries." | PASS | [before](screenshots/automated-check-3-empty-number-before.png), [after](screenshots/automated-check-3-empty-number-after.png) |
+
+After saving and reloading, the retry and out-of-order values were still the same. The browser console showed no errors.
+
+The disabled option is inside a closed list, so the screenshots show only the hint. The script read the option's state from the page.
+
+These pictures show HookBench, not Code0. They do not replace the Code0 screenshot below.
+
 ## Screenshot
 
 **PENDING.** To be captured by hand from the Code0 session and saved as `docs/code0/screenshots/activity-04.png`. Remove any personal data first.

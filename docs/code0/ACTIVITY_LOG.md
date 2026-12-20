@@ -46,5 +46,6 @@ These changed `ScenarioEditor.jsx`, `SuiteBuilder.jsx`, `scenarioDraft.js`, `ui.
 | Browser review script (Edge) | 11 passed, 8 failed | 19 of 19 |
 | Server tests | Not run | 202 of 202 |
 | Automated Browser Verification, [six checks](activity-04-component-development.md#automated-browser-verification) | Not run | 6 of 6 |
+| Automated Browser Verification, [three checks with screenshots](activity-04-component-development.md#three-checks-repeated-with-screenshots) | Not run | 3 of 3 |
 | Owner's own browser check | PENDING | PENDING |
-| Screenshot `screenshots/activity-04.png` | PENDING | PENDING |
+| Code0 screenshot `screenshots/activity-04.png` | PENDING | PENDING |
