@@ -72,6 +72,21 @@ Code0 planned and implemented the fix: the rules now say what to enter, such as 
 
 The results at the top of this report are from before this fix.
 
+## Final check before submission
+
+Done on 2026-12-20 with a new clone of the public repository and with the project's own `server/.env`. MongoDB was a temporary local server, because none is installed on the development computer.
+
+**One more problem was found and fixed (`51ccbb6`).** For a moment after a run had finished, its report said "Cancelled" and counted 0 results, until the last results were loaded. The stored data was always correct.
+
+| Check | Result |
+|---|---|
+| New clone: install, tests, build, start | Passed. 217 server and 12 client tests |
+| Run report with delayed results | 2 of 4 checks failed before the fix, 4 of 4 passed afterwards |
+| Complete flow in a browser (Edge), from registration to the dashboard, with a server restart | 23 of 23 passed |
+| Stored data and server log | No secret, password or URL path in plain text |
+| Links and images in the documents | 55 links and 17 images work |
+| All commits | No `.env` file, key or token |
+
 ## Known limitations
 
 - A run that has started can't be cancelled, and each server process runs one at a time.

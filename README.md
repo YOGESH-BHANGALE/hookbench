@@ -125,6 +125,8 @@ You need:
 - MongoDB, either installed locally or as a free MongoDB Atlas cluster
 
 ```bash
+git clone https://github.com/YOGESH-BHANGALE/hookbench.git
+cd hookbench
 npm install
 cp server/.env.example server/.env     # PowerShell: Copy-Item server/.env.example server/.env
 ```

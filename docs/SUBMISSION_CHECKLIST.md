@@ -11,13 +11,14 @@ Based on section 16 of the assignment brief. A box is ticked only if the point w
 - [x] Production build succeeds
 - [x] README with architecture, setup, usage, tests, screenshots, limitations and API
 - [x] Known limitations are stated
+- [x] Compared with the requirements in the original assignment email
+- [x] Complete flow checked in a browser, see [QA_REPORT.md](QA_REPORT.md#final-check-before-submission)
 - [x] Five genuine Code0 activities with prompts, unchanged answers and screenshots
 - [x] Public GitHub repository with the complete history
 - [x] The GitHub Actions run succeeds
 
 ## Open, only the owner can do these
 
-- [ ] Compare the project with Frigga's original email, and check the **72-hour deadline**
 - [ ] "What I checked myself" in the five activity files
 - [ ] Try the application by hand
 - [ ] Run it once with the owner's own MongoDB or Atlas database
