@@ -50,7 +50,8 @@ function HeaderRows({ rows, keepStored, onChange, error }) {
               value={value}
               required={!stored}
               type="password"
-              autoComplete="off"
+              // Browsers ignore "off" here and would fill in a saved password.
+              autoComplete="new-password"
               onChange={(event) => update(key, { value: event.target.value })}
             />
             <button
@@ -192,7 +193,7 @@ function EndpointForm({ endpoint, base }) {
           type="password"
           minLength={8}
           maxLength={256}
-          autoComplete="off"
+          autoComplete="new-password"
           disabled={values.removeSecret}
         />
       </Field>
