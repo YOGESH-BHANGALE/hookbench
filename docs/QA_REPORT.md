@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-20
 **Tested:** commit `5885ca0` plus the Phase 6 changes listed below.
-**How:** all checks here are automated. The owner did not repeat them by hand.
+**How:** all checks here are automated. The owner also [checked one workflow by hand](code0/activity-04-component-development.md#what-i-verified-myself).
 
 ## Results
 

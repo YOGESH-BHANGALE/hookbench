@@ -16,10 +16,9 @@ Based on section 16 of the assignment brief. A box is ticked only if the point w
 - [x] Complete flow checked in a browser, see [QA_REPORT.md](QA_REPORT.md#final-check-before-submission)
 - [x] Five genuine Code0 activities with prompts, unchanged answers and screenshots
 - [x] The owner's part in each activity is described
+- [x] One workflow checked by hand by the owner: change a suite, save it and run it
 - [x] Public GitHub repository with the complete history
 - [x] The GitHub Actions run succeeds
-
-All checks were automated. The owner did not repeat them by hand.
 
 ## Open, only the owner can do this
 

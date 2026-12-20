@@ -290,7 +290,9 @@ All screenshots are in [docs/code0/screenshots](docs/code0/screenshots/).
 - **Reports can be trusted:** running a scenario again creates a new, linked run and never changes the old report.
 - **Cases for the scenario form:** I approved Code0's plan only together with four more cases, such as an empty number of deliveries.
 
-The checks in the table were automated. I did not repeat them by hand. Each activity file describes my part, and the [activity log](docs/code0/ACTIVITY_LOG.md) has the details.
+**What I verified myself:** I used the scenario form from activity 4 in the running application. I set a duplicate scenario to 2 deliveries, added a valid event, saved the suite and ran it against the mock receiver. Both scenarios passed, with 2 requests and 1 request ([screenshot](docs/code0/screenshots/owner-check.png)).
+
+The checks in the table were automated. Each activity file describes my part, and the [activity log](docs/code0/ACTIVITY_LOG.md) has the details.
 
 ## Known limitations
 

@@ -7,7 +7,7 @@ Only real Code0 activity is recorded here. A row is **complete** only when both 
 | 1 | Architecture review | Before 1 | [Saved](activity-01-architecture-review.md) | [Saved](screenshots/activity-01.png) | Complete |
 | 2 | Security design review | Before 2 | [Saved](activity-02-security-design-review.md) | [Saved](screenshots/activity-02.png) | Complete |
 | 3 | Endpoint implementation security review | After 2 | [Saved](activity-03-endpoint-security-review.md) | [Saved](screenshots/activity-03.png) | Complete |
-| 4 | React component: test scenario builder | During 5 | [Saved](activity-04-component-development.md) | [Saved](screenshots/activity-04.png) | Complete. Built, reviewed and verified with automated checks only |
+| 4 | React component: test scenario builder | During 5 | [Saved](activity-04-component-development.md) | [Saved](screenshots/activity-04.png) | Complete. Built, reviewed, verified with automated checks and [used by the owner](activity-04-component-development.md#what-i-verified-myself) |
 | 5 | Testing and debugging, using a real failure | After 6 | [Saved](activity-05-debugging.md) | [Saved](screenshots/activity-05.png) | Complete. Fixed, reviewed and verified with automated checks only |
 
 ## Results so far
@@ -48,7 +48,7 @@ These changed `ScenarioEditor.jsx`, `SuiteBuilder.jsx`, `scenarioDraft.js`, `ui.
 | Server tests | Not run | 202 of 202 |
 | Automated Browser Verification, [six checks](activity-04-component-development.md#automated-browser-verification) | Not run | 6 of 6 |
 | Automated Browser Verification, [three checks with screenshots](activity-04-component-development.md#three-checks-repeated-with-screenshots) | Not run | 3 of 3 |
-| Check by hand by the owner | Not done | Not done |
+| [Check by hand by the owner](activity-04-component-development.md#what-i-verified-myself): change the suite, save, run | Not done | Passed. 2 of 2 scenarios |
 | Code0 screenshot `screenshots/activity-04.png` | Saved | - |
 
 ## Activity 5: who did what

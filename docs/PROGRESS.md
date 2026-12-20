@@ -4,7 +4,7 @@ Read this first when resuming in a new session. Design rules are in [DESIGN_DECI
 
 **Now:** the project is built, tested and documented. All five Code0 activities are complete. Only the reply to the assignment email is left, see [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
 
-All checks were automated. The owner did not repeat them by hand.
+The checks were automated. The owner also checked one workflow by hand: change a suite, save it and run it.
 
 | Phase | Work | Status | Commit |
 |---|---|---|---|
@@ -15,7 +15,7 @@ All checks were automated. The owner did not repeat them by hand.
 | 3 | Test suites and scenarios (API) | Done | `a3ee681` |
 | 4 | Runs, worker, delivery, assertions, redaction, analytics API | Done | `b8df09d` |
 | 5 | All React screens | Built | `99525b0`, "feat: complete the scenario form" |
-| - | **Code0 activity 4: scenario builder component** | Done, automated checks only | "feat: complete the scenario form" |
+| - | **Code0 activity 4: scenario builder component** | Done | "feat: complete the scenario form" |
 | 6 | Full QA, security checks, production serving | Done | "fix: complete Phase 6 QA and security audit" |
 | - | **Code0 activity 5: a real bug or failing test** | Done, automated checks only | "fix: show clear messages for number fields" |
 | 7 | README, API reference, diagrams, screenshots, submission checklist | Done | "docs: add README, API reference and submission checklist" |

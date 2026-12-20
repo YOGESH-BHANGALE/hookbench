@@ -6,7 +6,7 @@
 | **Date** | 2026-12-20 |
 | **Task** | Complete the React component `client/src/components/ScenarioEditor.jsx` |
 | **Project state** | Commit `99525b0` |
-| **Status** | **Complete.** The component is built, reviewed and verified with automated checks only |
+| **Status** | **Complete.** The component is built, reviewed and verified with automated checks, and the owner used it in the running application |
 | **Files changed by Code0** | `client/src/components/ScenarioEditor.jsx`, from 49 to 566 lines |
 
 ## Exact prompt
@@ -269,4 +269,14 @@ I approved Code0's plan before it wrote any code, and added four cases:
 
 Afterwards I asked for the three problems that Code0 had named itself to be investigated. I also asked for Code0's work and the later corrections to be recorded separately.
 
-The checks in this file were automated, with a separate AI coding assistant. I did not repeat them by hand.
+## What I verified myself
+
+On 2026-12-20 I used this form in the running application:
+
+1. I changed the number of deliveries of a duplicate scenario from 3 to 2 and added a "Valid event" scenario.
+2. I saved the suite and ran it against the local mock receiver.
+3. The report showed both scenarios as passed, with 2 requests for the duplicate and 1 request for the valid event.
+
+![The run report of my check: 2 of 2 scenarios passed](screenshots/owner-check.png)
+
+The other checks in this file were automated, with a separate AI coding assistant.
