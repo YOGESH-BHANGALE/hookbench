@@ -154,6 +154,12 @@ export function RunDetail() {
         const finished = !isUnfinished(run);
         const done = new Set(cases.map(({ id }) => id));
         const waiting = run.scenarios.filter(({ caseId }) => !done.has(caseId));
+        // The run can be finished a moment before its last results are loaded.
+        const waitingStatus = ['queued', 'cancelled'].includes(run.status) ? run.status : 'running';
+        const count = (status) =>
+          finished
+            ? run.summary[status]
+            : cases.filter((result) => result.status === status).length;
         return (
           <>
             <div className="page-header">
@@ -187,9 +193,7 @@ export function RunDetail() {
                   <dt>
                     <Status value={status} />
                   </dt>
-                  <dd className="tile-value">
-                    {cases.filter((result) => result.status === status).length}
-                  </dd>
+                  <dd className="tile-value">{count(status)}</dd>
                   <dd className="muted small">of {plural(run.summary.total, 'scenario')}</dd>
                 </div>
               ))}
@@ -219,7 +223,7 @@ export function RunDetail() {
                 waiting.map((scenario) => (
                   <div className="card" key={scenario.caseId}>
                     <div className="row">
-                      <Status value={finished ? 'cancelled' : run.status} />
+                      <Status value={waitingStatus} />
                       <strong>{scenario.name}</strong>
                     </div>
                   </div>
