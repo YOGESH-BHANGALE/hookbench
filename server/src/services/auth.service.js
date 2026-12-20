@@ -37,6 +37,11 @@ export async function getUser(userId) {
   return user;
 }
 
+export async function updateProfile(user, { name }) {
+  user.name = name;
+  return user.save();
+}
+
 export async function register({ name, email, password }) {
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
 

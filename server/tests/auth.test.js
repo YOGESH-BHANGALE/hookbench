@@ -118,6 +118,22 @@ describe('authentication', () => {
       assert.deepEqual(response.body.user, user);
     });
 
+    it('changes the name, and nothing else', async () => {
+      const { user, token } = await registerUser(request);
+      const change = (body) =>
+        request.patch('/api/auth/me').set('Authorization', `Bearer ${token}`).send(body);
+
+      const response = await change({ name: ' New Name ' });
+      assert.equal(response.status, 200);
+      assert.deepEqual(response.body.user, { ...user, name: 'New Name' });
+      assert.deepEqual((await me(`Bearer ${token}`)).body.user, response.body.user);
+
+      for (const body of [{}, { name: '' }, { name: 'A', email: 'new@example.com' }]) {
+        assert.equal((await change(body)).status, 400);
+      }
+      assert.equal((await request.patch('/api/auth/me').send({ name: 'A' })).status, 401);
+    });
+
     it('expires after one day', async () => {
       const { token } = await registerUser(request);
       const { iat, exp } = jwt.decode(token);

@@ -15,7 +15,7 @@
     "build": "npm run build -w client",
     "start": "npm start -w server",
     "mock": "npm run mock -w server",
-    "test": "npm test -w server"
+    "test": "npm test --workspaces"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

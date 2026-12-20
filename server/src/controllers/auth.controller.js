@@ -16,3 +16,8 @@ export async function login(req, res) {
 export function me(req, res) {
   res.json({ user: presentUser(req.user) });
 }
+
+export async function updateMe(req, res) {
+  const user = await authService.updateProfile(req.user, req.validated.body);
+  res.json({ user: presentUser(user) });
+}

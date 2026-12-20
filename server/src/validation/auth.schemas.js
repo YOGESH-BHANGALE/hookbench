@@ -2,8 +2,12 @@ import { z } from 'zod';
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email('A valid email is required'));
 
+const name = z.string().trim().min(1, 'Name is required').max(100);
+
+export const updateProfileBody = z.strictObject({ name });
+
 export const registerBody = z.strictObject({
-  name: z.string().trim().min(1, 'Name is required').max(100),
+  name,
   email,
   // bcrypt ignores everything after 72 bytes, so longer passwords are refused
   // instead of being silently shortened.
