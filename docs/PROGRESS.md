@@ -2,16 +2,16 @@
 
 Read this first when resuming in a new session. Design rules are in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md), and Code0 evidence is in [code0/ACTIVITY_LOG.md](code0/ACTIVITY_LOG.md).
 
-**Now:** Phase 3, in progress.
+**Now:** Phase 4, in progress.
 
 | Phase | Work | Status | Commit |
 |---|---|---|---|
 | 0 | Workspace, health endpoint, CI file | Done | `b20f861` |
 | 1 | Accounts, projects, validation, errors, models | Done | `ee5e88d` |
 | 2 | Endpoints, URL safety, encryption, connection test, mock receiver | Done | `b633349` |
-| - | **Code0 activity 3: endpoint security review** | Done, screenshot missing | "fix: resolve endpoint security review findings" |
-| 3 | Test suites and scenarios (API) | In progress | |
-| 4 | Runs, worker, delivery, assertions, redaction | Not started | |
+| - | **Code0 activity 3: endpoint security review** | Done, screenshot missing | `65ab66e` |
+| 3 | Test suites and scenarios (API) | Done | "feat: add test suites and scenario validation" |
+| 4 | Runs, worker, delivery, assertions, redaction | In progress | |
 | 5 | All React screens | Not started | |
 | - | **Code0 activity 4: scenario builder component** | During Phase 5 | |
 | 6 | Full QA, security checks, production serving | Not started | |

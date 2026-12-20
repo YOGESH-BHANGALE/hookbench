@@ -6,6 +6,7 @@ import { createAuthRouter } from './routes/auth.routes.js';
 import { createEndpointRouter } from './routes/endpoint.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { projectRouter } from './routes/project.routes.js';
+import { suiteRouter } from './routes/suite.routes.js';
 import { createUrlPolicy } from './utils/safeUrl.js';
 
 // Builds the app without opening a port, so tests can use it directly.
@@ -18,6 +19,8 @@ export function createApp({ authRateLimit = 20, urlPolicy = createUrlPolicy(), l
   app.use('/api/health', healthRouter);
 
   app.use('/api', requireDatabase);
+  // Before the general JSON parser, because suites may have larger bodies.
+  app.use('/api', suiteRouter);
   app.use(express.json({ limit: '100kb' }));
   app.use('/api/auth', createAuthRouter({ authRateLimit }));
   app.use('/api', createEndpointRouter({ urlPolicy, limits }));

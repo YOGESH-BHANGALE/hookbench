@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MASK } from '../utils/present.js';
-import { objectId } from './common.js';
+import { headerName, objectId, statusRange, timeoutMs } from './common.js';
 
 const DEFAULT_SIGNATURE_HEADER = 'X-HookBench-Signature';
 
@@ -27,13 +27,6 @@ function isReserved(name) {
 }
 
 const notMasked = (value) => !value.includes(MASK);
-
-const headerName = z
-  .string()
-  .max(100)
-  .regex(/^[!#$%&'*+.^_`|~0-9a-z-]+$/i, 'Not a valid header name')
-  // Has a special meaning in JavaScript objects.
-  .refine((name) => name.toLowerCase() !== '__proto__', 'Not a valid header name');
 
 const headers = (valueSchema) =>
   z
@@ -74,11 +67,6 @@ const signatureHeader = headerName.refine(
   (value) => value.toLowerCase() === DEFAULT_SIGNATURE_HEADER.toLowerCase() || !isReserved(value),
   'This header is set by HookBench',
 );
-const timeoutMs = z.number().int().min(1000).max(10_000);
-const status = z.number().int().min(100).max(599);
-const expectedStatus = z
-  .strictObject({ min: status, max: status })
-  .refine(({ min, max }) => min <= max, 'The lowest status must not be above the highest');
 
 export const projectEndpointsParams = z.strictObject({ projectId: objectId });
 export const endpointParams = z.strictObject({ endpointId: objectId });
@@ -91,7 +79,7 @@ export const createEndpointBody = z.strictObject({
   headers: headers(headerValue).default([]),
   signatureHeader: signatureHeader.default(DEFAULT_SIGNATURE_HEADER),
   timeoutMs: timeoutMs.default(5000),
-  expectedStatus: expectedStatus.default({ min: 200, max: 299 }),
+  expectedStatus: statusRange.default({ min: 200, max: 299 }),
   active: z.boolean().default(true),
 });
 
@@ -106,7 +94,7 @@ export const updateEndpointBody = z
     headers: headers(headerValue.optional()).optional(),
     signatureHeader: signatureHeader.optional(),
     timeoutMs: timeoutMs.optional(),
-    expectedStatus: expectedStatus.optional(),
+    expectedStatus: statusRange.optional(),
     active: z.boolean().optional(),
   })
   .refine(

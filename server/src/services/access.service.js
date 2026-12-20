@@ -1,4 +1,4 @@
-import { Project, WebhookEndpoint } from '../models/index.js';
+import { Project, TestSuite, WebhookEndpoint } from '../models/index.js';
 import { HttpError } from '../utils/httpError.js';
 
 // All ownership rules live in this file. Only Project stores an owner; other
@@ -36,4 +36,10 @@ export async function requireOwnedEndpoint(userId, endpointId) {
   );
   if (!endpoint) throw new HttpError(404, 'Endpoint not found');
   return endpoint;
+}
+
+export async function requireOwnedSuite(userId, suiteId) {
+  const suite = await TestSuite.findOne(await inOwnedProject(userId, suiteId));
+  if (!suite) throw new HttpError(404, 'Test suite not found');
+  return suite;
 }

@@ -61,6 +61,18 @@ describe('mock receiver', () => {
     assert.deepEqual(capped, [503, 503, 503, 503, 503, 200]);
   });
 
+  it('can leave the first attempts without an answer', async () => {
+    const attempt = () =>
+      fetch(`${receiver.origin}/flaky?failures=1&mode=timeout`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(150),
+        ...withEvent('silent'),
+      });
+
+    await assert.rejects(attempt(), { name: 'TimeoutError' });
+    assert.equal((await attempt()).status, 200);
+  });
+
   it('survives an invalid address', async () => {
     const { port } = new URL(receiver.origin);
     const status = await new Promise((resolve, reject) => {

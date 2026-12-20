@@ -10,6 +10,7 @@ import http from 'node:http';
 //   /error             always 500
 //   /slow?ms=3000      200 after a delay
 //   /flaky?failures=2  503 for the first attempts of each event, then 200
+//                      add &mode=timeout to give no answer instead of 503
 
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_DELAY_MS = 15_000;
@@ -75,6 +76,7 @@ export function createMockReceiver({ secret, signatureHeader = 'X-HookBench-Sign
       case '/flaky': {
         const failures = readNumber(searchParams, 'failures', 2, MAX_FAILURES);
         const attempt = countAttempt(eventId);
+        if (attempt <= failures && searchParams.get('mode') === 'timeout') return undefined;
         if (attempt <= failures) return reply(503, { error: 'try again', attempt });
         return reply(200, { received: true, attempt });
       }

@@ -44,3 +44,36 @@ export function presentEndpoint(endpoint) {
     updatedAt: endpoint.updatedAt,
   };
 }
+
+function presentScenario(scenario) {
+  const { _id, ...settings } = scenario.toObject();
+  return { id: String(_id), ...settings };
+}
+
+export function presentSuite(suite) {
+  return {
+    id: suite.id,
+    projectId: String(suite.project),
+    endpointId: String(suite.endpoint),
+    name: suite.name,
+    version: suite.version,
+    scenarios: suite.scenarios.map(presentScenario),
+    createdAt: suite.createdAt,
+    updatedAt: suite.updatedAt,
+  };
+}
+
+// For lists: without the scenarios, whose payloads can be large.
+export function presentSuiteSummary(suite) {
+  return {
+    id: suite.id,
+    projectId: String(suite.project),
+    endpointId: String(suite.endpoint),
+    name: suite.name,
+    version: suite.version,
+    scenarioCount: suite.scenarios.length,
+    enabledCount: suite.scenarios.filter(({ enabled }) => enabled).length,
+    createdAt: suite.createdAt,
+    updatedAt: suite.updatedAt,
+  };
+}
