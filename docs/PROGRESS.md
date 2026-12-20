@@ -2,7 +2,7 @@
 
 Read this first when resuming in a new session. Design rules are in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md), and Code0 evidence is in [code0/ACTIVITY_LOG.md](code0/ACTIVITY_LOG.md).
 
-**Now:** Phase 6. All checks are done and the problems found are fixed, see [QA_REPORT.md](QA_REPORT.md). Next: Code0 activity 5.
+**Now:** Code0 activity 5. Phase 6 is done, see [QA_REPORT.md](QA_REPORT.md). Code0 has fixed the message for emptied number fields, and the fix is reviewed and verified automatically. The screenshot, a check with the owner's own database, and the owner's own check are missing.
 
 All screens work. Code0 activity 4 is in progress: Code0 has built the scenario form (`client/src/components/ScenarioEditor.jsx`), and it is reviewed, corrected and verified automatically. The owner's own check and the screenshot are missing.
 
@@ -17,7 +17,7 @@ All screens work. Code0 activity 4 is in progress: Code0 has built the scenario 
 | 5 | All React screens | Built. Waiting for the activity 4 evidence | `5cdbb73`, "feat: complete the scenario form" |
 | - | **Code0 activity 4: scenario builder component** | In progress: owner's check and screenshot missing | "feat: complete the scenario form" |
 | 6 | Full QA, security checks, production serving | Done | "fix: complete Phase 6 QA and security audit" |
-| - | **Code0 activity 5: a real bug or failing test** | Not started. Bug: the message for an emptied number field | |
+| - | **Code0 activity 5: a real bug or failing test** | In progress: fixed and verified automatically. Owner's check and screenshot missing | "fix: show clear messages for number fields" |
 | 7 | README, diagrams, screenshots, submission checklist | Not started | |
 
 ## Working rules
@@ -29,8 +29,9 @@ All screens work. Code0 activity 4 is in progress: Code0 has built the scenario 
 
 ## Waiting for the owner
 
-- [ ] Screenshots for Code0 activities 1, 2, 3 and 4
-- [ ] "What I checked myself" notes in the four activity files
+- [ ] Screenshots for Code0 activities 1 to 5
+- [ ] "What I checked myself" notes in the five activity files
+- [ ] Check of the activity 5 fix with the owner's own database
 - [ ] Compare the plan with Frigga's original assignment email and deadline
 - [ ] Decide whether `HOOKBENCH_ASSIGNMENT_AGENT_BRIEF.md` should be public
 - [ ] MongoDB, or an Atlas address in `server/.env`

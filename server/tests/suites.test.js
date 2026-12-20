@@ -287,6 +287,72 @@ describe('test suites', () => {
       });
     });
 
+    // The form shows these messages below its fields. It sends '' for a number
+    // field that the user has emptied.
+    it('says which number is required when a number is wrong', async () => {
+      const status = (change) =>
+        scenario('valid', { expectedStatuses: [{ min: 200, max: 299, ...change }] });
+      const latency = (expected) =>
+        scenario('valid', { assertions: [{ type: 'max_latency', expected }] });
+      const cases = [
+        [
+          'duplicateCount',
+          'Enter a whole number from 2 to 20',
+          ['', 1, 21, 2.5],
+          (duplicateCount) => scenario('duplicate', { duplicateCount }),
+        ],
+        [
+          'maxAttempts',
+          'Enter a whole number from 2 to 3',
+          ['', 1, 4, 2.5],
+          (maxAttempts) => scenario('retry', { maxAttempts }),
+        ],
+        [
+          'retryDelaysMs.1',
+          'Enter a whole number of milliseconds from 0 to 5000',
+          ['', -1, 5001, 1.5],
+          (delay) => scenario('retry', { retryDelaysMs: [100, delay] }),
+        ],
+        [
+          'timeoutMs',
+          'Enter a whole number of milliseconds from 1000 to 10000',
+          ['', 999, 10_001, 1500.5],
+          (timeoutMs) => scenario('valid', { timeoutMs }),
+        ],
+        [
+          'expectedStatuses.0.min',
+          'Enter a whole number from 100 to 599',
+          ['', 99, 600, 200.5],
+          (min) => status({ min }),
+        ],
+        [
+          'expectedStatuses.0.max',
+          'Enter a whole number from 100 to 599',
+          ['', 99, 600, 250.5],
+          (max) => status({ max }),
+        ],
+        [
+          'assertions.0.expected',
+          'Enter a whole number of milliseconds from 1 to 10000',
+          ['', '0', '10001', '100000', '2.5'],
+          latency,
+        ],
+      ];
+
+      for (const [path, message, values, build] of cases) {
+        for (const value of values) {
+          const response = await post({ scenarios: [build(value)] });
+          const name = `${path}: ${JSON.stringify(value)}`;
+          assert.equal(response.status, 400, name);
+          const messages = response.body.details
+            .filter((detail) => detail.path === `scenarios.0.${path}`)
+            .map((detail) => detail.message);
+          assert.deepEqual([...new Set(messages)], [message], name);
+        }
+      }
+      assert.equal(await TestSuite.countDocuments(), 0);
+    });
+
     it('checks assertions', async () => {
       const check = (assertion) => scenario('valid', { assertions: [assertion] });
       const base = 'scenarios.0.assertions.0';

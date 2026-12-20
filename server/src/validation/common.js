@@ -9,9 +9,17 @@ export const headerName = z
   // Has a special meaning in JavaScript objects.
   .refine((name) => name.toLowerCase() !== '__proto__', 'Not a valid header name');
 
-export const timeoutMs = z.number().int().min(1000).max(10_000);
+// The form shows this message below the field, so it says what to enter.
+export const wholeNumberMessage = (min, max, unit) =>
+  `Enter a whole number ${unit ? `of ${unit} ` : ''}from ${min} to ${max}`;
 
-const status = z.number().int().min(100).max(599);
+// Zod uses the message of z.number() for the checks that follow it too.
+export const wholeNumber = (min, max, unit) =>
+  z.number(wholeNumberMessage(min, max, unit)).int().min(min).max(max);
+
+export const timeoutMs = wholeNumber(1000, 10_000, 'milliseconds');
+
+const status = wholeNumber(100, 599);
 export const statusRange = z
   .strictObject({ min: status, max: status })
   .refine(({ min, max }) => min <= max, 'The lowest status must not be above the highest');

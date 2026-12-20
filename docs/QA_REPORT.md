@@ -55,9 +55,22 @@ None of them could be used to read another user's data from outside.
 | 11 | Low | Errors without a code were logged as "(undefined)" | Fixed |
 | 12 | Tests | Two tests measured time in a way that failed on a busy computer, one of them in 1 of 4 runs | They now measure what matters. The limit for hostile text is still one second |
 
-## Open problem
+## Fixed after Phase 6
 
-An emptied number field shows "Invalid input: expected number, received string". The value is refused correctly, only the wording is too technical. It was found during testing and is left open for Code0 activity 5, which needs a real bug.
+**An emptied number field showed "Invalid input: expected number, received string".** The value was refused correctly, only the wording was too technical. It was found during testing and left open for Code0 activity 5, which needs a real bug.
+
+Code0 planned and implemented the fix: the rules now say what to enter, such as "Enter a whole number from 2 to 20". Details are in [code0/activity-05-debugging.md](code0/activity-05-debugging.md).
+
+| Check after the fix | Result |
+|---|---|
+| New regression test | Failed before the fix, passed afterwards |
+| Server tests | 217 of 217 passed |
+| Client tests | 12 of 12 passed |
+| Production build | Succeeded |
+| Automated check in a real browser (Edge), temporary database | 5 of 5 fields passed |
+| Check with the owner's own database | PENDING |
+
+The results at the top of this report are from before this fix.
 
 ## Known limitations
 

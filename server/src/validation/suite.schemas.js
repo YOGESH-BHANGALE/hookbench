@@ -4,11 +4,20 @@ import {
   countMaxAttempts,
   MAX_ATTEMPTS_PER_RUN,
 } from '../services/scenarioPlan.js';
-import { headerName, objectId, statusRange, timeoutMs } from './common.js';
+import {
+  headerName,
+  objectId,
+  statusRange,
+  timeoutMs,
+  wholeNumber,
+  wholeNumberMessage,
+} from './common.js';
 
 const MAX_PAYLOAD_BYTES = 32 * 1024;
 const MAX_SUITE_PAYLOAD_BYTES = 256 * 1024;
 const DEFAULT_RETRY_DELAYS_MS = [300, 700];
+const MAX_LATENCY_MS = 10_000;
+const LATENCY_MESSAGE = wholeNumberMessage(1, MAX_LATENCY_MS, 'milliseconds');
 
 const name = z.string().trim().min(1, 'Name is required').max(100);
 
@@ -53,8 +62,8 @@ const assertion = z.discriminatedUnion('type', [
     type: z.literal('max_latency'),
     expected: z
       .string()
-      .regex(/^[1-9]\d{0,4}$/, 'Enter a number of milliseconds')
-      .refine((text) => Number(text) <= 10_000, 'At most 10000 milliseconds'),
+      .regex(/^[1-9]\d{0,4}$/, LATENCY_MESSAGE)
+      .refine((text) => Number(text) <= MAX_LATENCY_MS, LATENCY_MESSAGE),
   }),
   z.strictObject({
     type: z.literal('header_equals'),
@@ -128,7 +137,7 @@ const scenario = z
       expectedStatuses: optionalStatuses,
       assertions,
       // The total number of deliveries, not the number of extra copies.
-      duplicateCount: z.number().int().min(2).max(20).default(2),
+      duplicateCount: wholeNumber(2, 20).default(2),
     }),
     z.strictObject({
       ...common,
@@ -136,8 +145,8 @@ const scenario = z
       events: oneEvent,
       expectedStatuses: oneStatus.default([{ min: 200, max: 299 }]),
       assertions,
-      maxAttempts: z.number().int().min(2).max(3).default(3),
-      retryDelaysMs: z.array(z.number().int().min(0).max(5000)).optional(),
+      maxAttempts: wholeNumber(2, 3).default(3),
+      retryDelaysMs: z.array(wholeNumber(0, 5000, 'milliseconds')).optional(),
     }),
     z.strictObject({
       ...common,

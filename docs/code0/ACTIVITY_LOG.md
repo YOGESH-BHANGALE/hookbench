@@ -8,7 +8,7 @@ Only real Code0 activity is recorded here. A row is **complete** only when both 
 | 2 | Security design review | Before 2 | [Saved](activity-02-security-design-review.md) | PENDING: `screenshots/activity-02.png` | Done, screenshot missing |
 | 3 | Endpoint implementation security review | After 2 | [Saved](activity-03-endpoint-security-review.md) | PENDING: `screenshots/activity-03.png` | Done, screenshot missing |
 | 4 | React component: test scenario builder | During 5 | [Saved](activity-04-component-development.md) | PENDING: `screenshots/activity-04.png` | In progress: built, reviewed and verified automatically. Owner's own check and screenshot missing |
-| 5 | Testing and debugging, using a real failure | During 4 or 6 | PENDING | PENDING: `screenshots/activity-05.png` | Not started |
+| 5 | Testing and debugging, using a real failure | After 6 | [Saved](activity-05-debugging.md) | PENDING: `screenshots/activity-05.png` | In progress: fixed, reviewed and verified automatically. Owner's own check, a check with the owner's database, and screenshot missing |
 
 ## Results so far
 
@@ -17,6 +17,7 @@ Only real Code0 activity is recorded here. A row is **complete** only when both 
 | 1 | 16 findings: 12 genuine, 4 needing clarification | `minimize: false` as a payload fix; the claim that IP pinning needs `undici`; an in-progress case status | Design revision 4, commit `ed18598` |
 | 2 | 12 findings from the Security Reviewer, all genuine, and 11 more points | Filtering updates on the old URL, replaced by a version field | Design revision 5 |
 | 3 | 8 findings (1 medium, 7 low) and 6 missing tests | Counting destinations by IP address; a stored counter for the endpoint limit | 7 bugs fixed, all 6 test gaps closed |
+| 5 | The rules for number fields had no message of their own, so the validation library's technical text was shown | Nothing | Clear messages for all number fields of the scenario form, 1 new test |
 
 ## Activity 4: who did what
 
@@ -49,3 +50,26 @@ These changed `ScenarioEditor.jsx`, `SuiteBuilder.jsx`, `scenarioDraft.js`, `ui.
 | Automated Browser Verification, [three checks with screenshots](activity-04-component-development.md#three-checks-repeated-with-screenshots) | Not run | 3 of 3 |
 | Owner's own browser check | PENDING | PENDING |
 | Code0 screenshot `screenshots/activity-04.png` | PENDING | PENDING |
+
+## Activity 5: who did what
+
+**Original Code0 contribution**
+
+- Found the root cause, planned the fix and implemented it in three files, with a new regression test. No new dependencies and no commit.
+
+**Later corrections, not by Code0**
+
+- None. The code is as Code0 left it.
+
+**Verification**
+
+| Check | Before the fix | After the fix |
+|---|---|---|
+| The new regression test | Failed | Passed |
+| Server tests | 216 of 216, without the new test | 217 of 217 |
+| Client tests | 12 of 12 | 12 of 12 |
+| Production build | Succeeded | Succeeded |
+| [Automated Browser Verification](activity-05-debugging.md#automated-browser-verification), temporary database | Not run | 5 of 5 fields |
+| Check with the owner's own database | - | PENDING |
+| Owner's own check | - | PENDING |
+| Code0 screenshot `screenshots/activity-05.png` | - | PENDING |
