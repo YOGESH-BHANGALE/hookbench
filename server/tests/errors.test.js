@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { after, before, describe, it, mock } from 'node:test';
+import express from 'express';
 import supertest from 'supertest';
 import { createApp } from '../src/app.js';
+import { errorHandler } from '../src/middleware/errors.js';
 import { User } from '../src/models/index.js';
 import { registerUser, startTestDatabase } from './helpers.js';
 
@@ -65,6 +67,24 @@ describe('error responses', () => {
     const logged = log.mock.calls[0].arguments.map(String).join(' ');
     assert.match(logged, /GET \/api\/auth\/me failed: Error \(EBROKEN\)\n\s+at .+errors\.test\.js/);
     assert.doesNotMatch(logged, /secret|detail/);
+  });
+
+  it('logs safely even if the response has already started', async () => {
+    const app = express();
+    // Express itself logs errors, except in its test mode.
+    app.set('env', 'development');
+    app.get('/', (req, res, next) => {
+      res.write('partial');
+      next(new Error('secret internal detail'));
+    });
+    app.use(errorHandler);
+    const log = mock.method(console, 'error', () => {});
+
+    await assert.rejects(supertest(app).get('/'));
+    log.mock.restore();
+
+    assert.equal(log.mock.callCount(), 1);
+    assert.doesNotMatch(String(log.mock.calls[0].arguments), /secret/);
   });
 
   it('sends security headers and hides the framework', async () => {
@@ -137,5 +157,6 @@ describe('server configuration', () => {
 
   it('refuses an invalid BLOCKED_TARGET_RANGES', () => {
     assertRefused({ BLOCKED_TARGET_RANGES: '203.0.113.0/24, nonsense' }, /BLOCKED_TARGET_RANGES/);
+    assertRefused({ BLOCKED_TARGET_RANGES: '::ffff:0:0/90' }, /BLOCKED_TARGET_RANGES/);
   });
 });

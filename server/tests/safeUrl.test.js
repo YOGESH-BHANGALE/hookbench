@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import dgram from 'node:dgram';
-import { after, before, describe, it } from 'node:test';
+import os from 'node:os';
+import path from 'node:path';
+import { after, before, describe, it, mock } from 'node:test';
 import ipaddr from 'ipaddr.js';
 import { createUrlPolicy, resolveHostname } from '../src/utils/safeUrl.js';
 
@@ -92,6 +95,8 @@ describe('URL policy', () => {
       'https://example.com/#top': /fragment/,
       'https://example.com/#': /fragment/,
       [`https://example.com/${'a'.repeat(2048)}`]: /2048/,
+      // 520 characters as typed, but over 3,000 once encoded.
+      [`https://example.com/${'é'.repeat(500)}`]: /2048/,
     };
     for (const [url, message] of Object.entries(cases)) {
       assert.throws(() => policyWith().parse(url), { code: 'INVALID_URL', message }, url);
@@ -137,6 +142,45 @@ describe('URL policy', () => {
       assert.throws(() => policy.parse(url), url);
     }
     assert.throws(() => policyWith().parse('http://127.0.0.1:4000/'));
+  });
+
+  it("blocks this computer's own addresses by default", () => {
+    // A public address, so only the own-address rule can block it.
+    const networks = mock.method(os, 'networkInterfaces', () => ({
+      eth0: [{ address: OWN_ADDRESS }],
+    }));
+    const policy = createUrlPolicy({ allowedOrigin: undefined });
+    try {
+      assert.throws(() => policy.parse(`https://${OWN_ADDRESS}/`), unavailable);
+    } finally {
+      networks.mock.restore();
+    }
+    assert.ok(policy.parse(`https://${OWN_ADDRESS}/`));
+  });
+
+  it('blocks the ranges in BLOCKED_TARGET_RANGES, in every notation', () => {
+    const script = `
+      import { createUrlPolicy } from './src/utils/safeUrl.js';
+      const policy = createUrlPolicy();
+      const isBlocked = (host) => {
+        try { policy.parse('https://' + host + '/'); return false; } catch { return true; }
+      };
+      console.log(JSON.stringify(process.argv.slice(1).map(isBlocked)));
+    `;
+    const hosts = ['203.0.114.7', '198.41.0.4', '198.41.1.4', '93.184.215.14', '8.8.8.8'];
+    const result = spawnSync(
+      process.execPath,
+      ['--input-type=module', '--eval', script, ...hosts],
+      {
+        cwd: path.resolve(import.meta.dirname, '..'),
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          BLOCKED_TARGET_RANGES: '203.0.114.7, 198.41.0.0/24, ::ffff:93.184.215.14/128',
+        },
+      },
+    );
+    assert.deepEqual(JSON.parse(result.stdout), [true, true, false, true, false]);
   });
 
   it('answers the network layer with checked addresses only', async () => {
@@ -235,5 +279,34 @@ describe('DNS lookups', () => {
     await assert.rejects(policy.check('https://c.example/'), unavailable);
     const stuck = { ...options, systemLookup: () => new Promise(() => {}), timeoutMs: 200 };
     assert.deepEqual(await resolveHostname('d.example', stuck), []);
+  });
+
+  it('never has more than 10 unfinished system lookups', async () => {
+    const closed = dgram.createSocket('udp4');
+    await new Promise((resolve) => closed.bind(0, '127.0.0.1', resolve));
+    const servers = address(closed);
+    closed.close();
+
+    const finish = [];
+    const systemLookup = () => new Promise((resolve) => finish.push(resolve));
+    const options = { servers, systemLookup, timeoutMs: 100 };
+    const before = resolveHostname('same.example', options);
+    const same = resolveHostname('same.example', options);
+    await Promise.all([before, same]);
+    assert.equal(finish.length, 1, 'the same name is only looked up once at a time');
+
+    for (let round = 0; round < 3; round += 1) {
+      await Promise.all(
+        Array.from({ length: 10 }, (_, n) => resolveHostname(`r${round}n${n}.example`, options)),
+      );
+    }
+    // One place is still taken by the stuck lookup of the previous test.
+    assert.equal(finish.length, 9);
+
+    // A place becomes free when its lookup really ends.
+    for (const resolve of finish) resolve([]);
+    await resolveHostname('later.example', options);
+    assert.equal(finish.length, 10);
+    finish.at(-1)([]);
   });
 });

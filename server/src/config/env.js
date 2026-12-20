@@ -16,15 +16,21 @@ const DEFAULT_MONGODB_PORT = '27017';
 // In a .env file, "NAME=" means "not set".
 const optional = (schema) => z.preprocess((value) => value || undefined, schema);
 
+// Targets are compared as IPv4 where possible, so a range such as
+// ::ffff:203.0.113.0/120 must become 203.0.113.0/24 or it would never match.
+function toRange(text) {
+  const [address, prefixLength] = text.includes('/') ? ipaddr.parseCIDR(text) : [ipaddr.parse(text)];
+  const bits = prefixLength ?? (address.kind() === 'ipv4' ? 32 : 128);
+  if (address.kind() === 'ipv4' || !address.isIPv4MappedAddress()) return [address, bits];
+  if (bits < 96) throw new Error('Not a usable range');
+  return [address.toIPv4Address(), bits - 96];
+}
+
 // "10.0.0.0/8, 203.0.113.7" becomes a list of [address, prefix length] pairs.
 const addressRanges = z.string().default('').transform((text, context) => {
   const entries = text.split(',').map((entry) => entry.trim()).filter(Boolean);
   try {
-    return entries.map((entry) => {
-      if (entry.includes('/')) return ipaddr.parseCIDR(entry);
-      const address = ipaddr.parse(entry);
-      return [address, address.kind() === 'ipv4' ? 32 : 128];
-    });
+    return entries.map(toRange);
   } catch {
     context.addIssue({ code: 'custom', message: 'must be a list of IP addresses or CIDR ranges' });
     return z.NEVER;

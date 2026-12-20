@@ -2,15 +2,15 @@
 
 Read this first when resuming in a new session. Design rules are in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md), and Code0 evidence is in [code0/ACTIVITY_LOG.md](code0/ACTIVITY_LOG.md).
 
-**Now:** Phase 2 is finished. Waiting for the owner to run Code0 activity 3. Phase 3 starts after that.
+**Now:** Phase 3, in progress.
 
 | Phase | Work | Status | Commit |
 |---|---|---|---|
 | 0 | Workspace, health endpoint, CI file | Done | `b20f861` |
 | 1 | Accounts, projects, validation, errors, models | Done | `ee5e88d` |
-| 2 | Endpoints, URL safety, encryption, connection test, mock receiver | Done | "feat: add secure endpoint management" |
-| - | **Code0 activity 3: endpoint security review** | **Waiting for the owner** | |
-| 3 | Test suites and scenarios (API) | Not started | |
+| 2 | Endpoints, URL safety, encryption, connection test, mock receiver | Done | `b633349` |
+| - | **Code0 activity 3: endpoint security review** | Done, screenshot missing | "fix: resolve endpoint security review findings" |
+| 3 | Test suites and scenarios (API) | In progress | |
 | 4 | Runs, worker, delivery, assertions, redaction | Not started | |
 | 5 | All React screens | Not started | |
 | - | **Code0 activity 4: scenario builder component** | During Phase 5 | |
@@ -27,8 +27,8 @@ Read this first when resuming in a new session. Design rules are in [DESIGN_DECI
 
 ## Waiting for the owner
 
-- [ ] Screenshots for Code0 activities 1 and 2
-- [ ] "What I checked myself" notes in both activity files
+- [ ] Screenshots for Code0 activities 1, 2 and 3
+- [ ] "What I checked myself" notes in the three activity files
 - [ ] Compare the plan with Frigga's original assignment email and deadline
 - [ ] Decide whether `HOOKBENCH_ASSIGNMENT_AGENT_BRIEF.md` should be public
 - [ ] MongoDB, or an Atlas address in `server/.env`

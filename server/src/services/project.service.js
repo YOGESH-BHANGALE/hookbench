@@ -6,6 +6,7 @@ import {
   TestSuite,
   WebhookEndpoint,
 } from '../models/index.js';
+import { createWithinLimit } from '../utils/createWithinLimit.js';
 import { HttpError } from '../utils/httpError.js';
 import { ownedProject, requireOwnedProject } from './access.service.js';
 
@@ -15,11 +16,16 @@ export function listProjects(userId) {
   return Project.find({ owner: userId }).sort({ createdAt: -1 });
 }
 
-export async function createProject(userId, { name, description }) {
-  if ((await Project.countDocuments({ owner: userId })) >= MAX_PROJECTS_PER_USER) {
-    throw new HttpError(409, `You can have at most ${MAX_PROJECTS_PER_USER} projects`);
-  }
-  return Project.create({ owner: userId, name, description });
+export function createProject(userId, { name, description }) {
+  return createWithinLimit(
+    Project,
+    { owner: userId, name, description },
+    {
+      filter: { owner: userId },
+      max: MAX_PROJECTS_PER_USER,
+      message: `You can have at most ${MAX_PROJECTS_PER_USER} projects`,
+    },
+  );
 }
 
 export function getProject(userId, projectId) {

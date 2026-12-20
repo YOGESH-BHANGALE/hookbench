@@ -45,12 +45,14 @@ export function createMockReceiver({ secret, signatureHeader = 'X-HookBench-Sign
   }
 
   function respond(req, res, body) {
-    const { pathname, searchParams } = new URL(req.url, 'http://mock');
     const eventId = String(req.headers['x-hookbench-event-id'] ?? '').slice(0, 100);
     const reply = (status, data) => {
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(data));
     };
+
+    if (!URL.canParse(req.url, 'http://mock')) return reply(400, { error: 'bad request' });
+    const { pathname, searchParams } = new URL(req.url, 'http://mock');
 
     switch (pathname) {
       case '/webhook': {

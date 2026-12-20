@@ -6,6 +6,7 @@ import { env } from '../config/env.js';
 
 const MAX_URL_LENGTH = 2048;
 const DNS_TIMEOUT_MS = 3000;
+const MAX_SYSTEM_LOOKUPS = 10;
 const PUBLIC_IPV6 = ipaddr.IPv6.parseCIDR('2000::/3');
 // Azure's internal platform address. It looks like an ordinary public address.
 const ALWAYS_BLOCKED = [ipaddr.parseCIDR('168.63.129.16/32')];
@@ -24,6 +25,22 @@ export class TargetError extends Error {
 }
 
 const invalidUrl = (message) => new TargetError(message, 'INVALID_URL');
+
+// Lookups by the operating system that have not finished yet, by hostname. They
+// keep running after a timeout, so they are counted until they really end.
+const systemLookups = new Map();
+
+async function askSystem(hostname, systemLookup) {
+  if (!systemLookups.has(hostname)) {
+    if (systemLookups.size >= MAX_SYSTEM_LOOKUPS) return [];
+    const lookup = systemLookup(hostname, { all: true })
+      .catch(() => [])
+      .finally(() => systemLookups.delete(hostname));
+    systemLookups.set(hostname, lookup);
+  }
+  const found = await systemLookups.get(hostname);
+  return found.map(({ address }) => address);
+}
 
 // Returns a list of IP addresses, or an empty list. The operating system's own
 // lookup is only a fallback, because it cannot be cancelled and shares a small
@@ -51,8 +68,7 @@ export async function resolveHostname(
     // No DNS server could be reached. Some Node versions fail to read the DNS
     // settings on Windows and then ask this computer, which does not answer.
     if (answers.every(({ reason }) => reason?.code === 'ECONNREFUSED')) {
-      const found = await systemLookup(hostname, { all: true }).catch(() => []);
-      return found.map(({ address }) => address);
+      return askSystem(hostname, systemLookup);
     }
     return answers.flatMap((answer) => answer.value ?? []);
   }
@@ -100,12 +116,13 @@ export function createUrlPolicy({
   // Checks everything that can be checked without DNS and returns a URL object.
   // new URL() also normalises disguises, such as http://2130706433 for 127.0.0.1.
   function parse(text) {
-    if (text.length > MAX_URL_LENGTH) {
-      throw invalidUrl(`The URL can be at most ${MAX_URL_LENGTH} characters`);
-    }
     if (!URL.canParse(text)) throw invalidUrl('Enter a complete URL, starting with https://');
 
     const url = new URL(text);
+    // Measured after parsing, because encoding can make the URL longer.
+    if (url.href.length > MAX_URL_LENGTH) {
+      throw invalidUrl(`The URL can be at most ${MAX_URL_LENGTH} characters`);
+    }
     if (url.username || url.password) {
       throw invalidUrl('The URL must not contain a username or password');
     }

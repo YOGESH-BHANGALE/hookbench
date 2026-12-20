@@ -25,20 +25,23 @@ function toErrorCode(error) {
   return 'NETWORK_ERROR';
 }
 
-// Custom headers come first, so they can never replace HookBench's own.
+// Returns a list of [name, value] pairs. A plain object would silently lose a
+// header called "__proto__", and a lost signature means an unsigned request.
+// The validation rules stop custom headers from repeating HookBench's own.
 export function buildHeaders({ event, attempt = 1, headers = [], secret, signatureHeader }) {
-  const result = { 'User-Agent': 'HookBench/1.0' };
-  for (const { name, value } of headers) {
-    if (name.toLowerCase() === 'user-agent') delete result['User-Agent'];
-    result[name] = value;
+  const result = headers.map(({ name, value }) => [name, value]);
+  if (!headers.some(({ name }) => name.toLowerCase() === 'user-agent')) {
+    result.push(['User-Agent', 'HookBench/1.0']);
   }
 
-  result['Content-Type'] = 'application/json';
-  result['X-HookBench-Event-Id'] = event.id;
-  result['X-HookBench-Event-Type'] = event.type;
-  result['X-HookBench-Delivery-Id'] = randomUUID();
-  result['X-HookBench-Attempt'] = String(attempt);
-  if (secret) result[signatureHeader] = signBody(secret, event.body);
+  result.push(
+    ['Content-Type', 'application/json'],
+    ['X-HookBench-Event-Id', event.id],
+    ['X-HookBench-Event-Type', event.type],
+    ['X-HookBench-Delivery-Id', randomUUID()],
+    ['X-HookBench-Attempt', String(attempt)],
+  );
+  if (secret) result.push([signatureHeader, signBody(secret, event.body)]);
   return result;
 }
 
@@ -70,6 +73,7 @@ export async function sendRequest({ url, urlPolicy, headers, body, timeoutMs, si
 
   // The timeout covers everything: DNS, connecting, waiting and reading.
   const timeout = AbortSignal.timeout(timeoutMs);
+  const stop = signal ? AbortSignal.any([timeout, signal]) : timeout;
   let resolving = false;
   let agent;
 
@@ -83,8 +87,10 @@ export async function sendRequest({ url, urlPolicy, headers, body, timeoutMs, si
         lookup(hostname, options, callback) {
           resolving = true;
           urlPolicy.lookup(hostname, options, (...result) => {
+            // Do not open a connection if the answer came too late.
+            if (stop.aborted) return callback(new Error('Stopped'));
             resolving = false;
-            callback(...result);
+            return callback(...result);
           });
         },
       },
@@ -97,7 +103,7 @@ export async function sendRequest({ url, urlPolicy, headers, body, timeoutMs, si
       // A redirect could point to an internal address, so it is never followed.
       redirect: 'manual',
       dispatcher: agent,
-      signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
+      signal: stop,
     });
 
     return finish({

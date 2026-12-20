@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import http from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import { createMockReceiver } from '../scripts/mock-receiver.js';
 import { startServer } from './helpers.js';
@@ -58,6 +59,18 @@ describe('mock receiver', () => {
     assert.deepEqual(await statuses('/flaky?failures=0', 'b', 1), [200]);
     const capped = await statuses('/flaky?failures=99', 'c', 6);
     assert.deepEqual(capped, [503, 503, 503, 503, 503, 200]);
+  });
+
+  it('survives an invalid address', async () => {
+    const { port } = new URL(receiver.origin);
+    const status = await new Promise((resolve, reject) => {
+      const request = http.request({ port, host: '127.0.0.1', method: 'POST', path: '//' });
+      request.setTimeout(2000, () => request.destroy(new Error('no answer')));
+      request.on('response', (response) => resolve(response.statusCode)).on('error', reject).end();
+    });
+
+    assert.equal(status, 400);
+    assert.equal((await post('/ok')).status, 200);
   });
 
   it('answers slowly when asked', async () => {

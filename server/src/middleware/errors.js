@@ -32,12 +32,13 @@ function describeError(error) {
 
 // Express recognises an error handler by its four parameters.
 export function errorHandler(error, req, res, next) {
-  if (res.headersSent) return next(error);
-
   const known = toHttpError(error);
-  if (!known) {
+  if (!known || res.headersSent) {
     const [path] = req.originalUrl.split('?');
     console.error(`${req.method} ${path} failed: ${describeError(error)}`);
+    // Too late for an error response. Not passed on to Express, which could log
+    // the full error text.
+    if (res.headersSent) return res.destroy();
     return res.status(500).json({ error: 'Internal server error' });
   }
 

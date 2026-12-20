@@ -31,7 +31,9 @@ const notMasked = (value) => !value.includes(MASK);
 const headerName = z
   .string()
   .max(100)
-  .regex(/^[!#$%&'*+.^_`|~0-9a-z-]+$/i, 'Not a valid header name');
+  .regex(/^[!#$%&'*+.^_`|~0-9a-z-]+$/i, 'Not a valid header name')
+  // Has a special meaning in JavaScript objects.
+  .refine((name) => name.toLowerCase() !== '__proto__', 'Not a valid header name');
 
 const headers = (valueSchema) =>
   z

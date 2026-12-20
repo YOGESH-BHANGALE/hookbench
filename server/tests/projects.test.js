@@ -141,6 +141,15 @@ describe('projects', () => {
 
     assert.equal(response.status, 409);
     await createProject(bob);
+
+    // Simultaneous requests must not get past the limit together.
+    await Project.deleteOne({ owner: alice.user.id });
+    await Promise.all(
+      Array.from({ length: 5 }, () =>
+        request.post('/api/projects').set(alice.auth).send({ name: 'Burst' }),
+      ),
+    );
+    assert.ok((await Project.countDocuments({ owner: alice.user.id })) <= 50);
   });
 
   describe('ownership', () => {

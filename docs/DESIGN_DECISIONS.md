@@ -208,7 +208,7 @@ The owner ran a Frigga CodeZero architecture review and supplied its output afte
 
 **DNS resolver.** Use a new `dns.promises.Resolver` for each lookup, with `resolve4` and `resolve6`, a 3-second limit and `cancel()`. Don't use `dns.lookup`: it can't be cancelled and shares Node's four-thread pool. Tested: while 12 lookups hung, another finished in under 300 ms, and the hung ones ended on time. This resolver doesn't read the hosts file, so names defined only there don't work.
 
-**Fallback, added in Phase 2.** If no DNS server can be reached at all (`ECONNREFUSED`), use the operating system's `dns.lookup` within the same 3 seconds. Found in testing: on the owner's Windows machine, Node 25.9 doesn't read the DNS settings and asks `127.0.0.1`, so every public name was refused. Node 22 isn't affected. Fallback answers go through the same address checks and pinning, but the lookup itself can't be cancelled, so on such a machine many unanswered names could slow down others.
+**Fallback, added in Phase 2.** If no DNS server can be reached at all (`ECONNREFUSED`), use the operating system's `dns.lookup` within the same 3 seconds. Found in testing: on the owner's Windows machine, Node 25.9 doesn't read the DNS settings and asks `127.0.0.1`, so every public name was refused. Node 22 isn't affected. Fallback answers go through the same address checks and pinning, but the lookup itself can't be cancelled, so on such a machine many unanswered names could slow down others. At most 10 may be unfinished at a time, with one per hostname, counted until they really end.
 
 **Extra blocked addresses**
 - `168.63.129.16`, Azure's internal platform address. Tested: `ipaddr.js` calls it an ordinary public address. The metadata addresses `169.254.169.254`, `100.100.100.200`, `192.0.0.192` and `fd00:ec2::254` are already covered by the range check.
@@ -219,7 +219,7 @@ Also:
 - An address is public only if `ipaddr.js` 2.x reports `unicast` and, for IPv6, it is inside `2000::/3`.
 - Create one `Agent` per attempt and destroy it afterwards, so every attempt is checked again.
 - Always set `redirect: 'manual'`; a 3xx is recorded as the response and never followed. If redirects are ever supported, every destination must pass all of these checks again.
-- Reject a URL with a fragment, a hostname ending in a dot, or more than 2,048 characters.
+- Reject a URL with a fragment, a hostname ending in a dot, or more than 2,048 characters after encoding.
 - Private, blocked and nonexistent destinations give the same message: "This URL can't be used. Check that it is a public HTTPS address."
 - Read at most 32 KiB of the response body, then cancel it. Store at most 8 KiB, after redaction (section 26).
 - Never turn off certificate verification.
@@ -358,7 +358,7 @@ Tested: user A could read their run and case; user B, and a user with no project
 | Header value | 1 to 2,048 printable ASCII characters, with no line breaks |
 | Signing secret | 8 to 256 characters |
 
-- Reject these header names: `Host`, `Content-Length`, `Content-Type`, `Content-Encoding`, `Connection`, `Transfer-Encoding`, `Keep-Alive`, `TE`, `Trailer`, `Upgrade`, `Expect`, `Proxy-*`, `Cookie` and `X-HookBench-*`. Also reject the endpoint's own signature header name (section 20), and duplicate names, ignoring case.
+- Reject these header names: `Host`, `Content-Length`, `Content-Type`, `Content-Encoding`, `Connection`, `Transfer-Encoding`, `Keep-Alive`, `TE`, `Trailer`, `Upgrade`, `Expect`, `Proxy-*`, `Cookie` and `X-HookBench-*`. Also reject the endpoint's own signature header name (section 20), `__proto__`, and duplicate names, ignoring case. Build request headers as a list, because a plain JavaScript object loses a header called `__proto__`.
 - Reject invalid-signature and missing-signature scenarios if the endpoint has no secret.
 
 Section 25 covers how credentials change.
@@ -616,6 +616,8 @@ Tested with a prototype: 503, 503, 200 passed; timeout, 200 passed; 503 three ti
 | Queued runs per user | 5, then 429 |
 
 Rate limits and the limit on outbound requests are in section 27.
+
+For limits on stored records, count before saving and again afterwards, and remove the new record if there are now too many. Without the second count, 10 simultaneous requests got past the limit.
 
 **Reason.** Checking the worst case up front gives a clear error when saving, instead of a run that can never finish. The 1 MB limit leaves room for escaping when a JSON payload is sent inside a JSON request.
 
@@ -973,7 +975,7 @@ Nothing in the approved design conflicts with the brief's scope. It departs from
 - Rejected requests also count. Every 429 has the same message and a `Retry-After` header.
 - Keys use the user ID, not the IP address. Use the installed `express-rate-limit`.
 
-**Outbound requests.** At most 10 at once for the whole process: 5 for the worker and 5 for connection tests. A sixth connection test gets 429 at once and isn't queued. Because each side has its own share, users can't block the worker by testing connections. At most 10 save-time DNS lookups run at once.
+**Outbound requests.** At most 10 at once for the whole process: 5 for the worker and 5 for connection tests. One user can have at most 2 connection tests running, so nobody can take every place. Anything above these limits gets 429 at once and isn't queued. Because each side has its own share, users can't block the worker by testing connections. At most 10 save-time DNS lookups run at once, and 2 per user.
 
 **Reason.** The destination limit is higher than the user limit on purpose. If they were equal, one user could use up a host's limit and block everyone else who tests it.
 
@@ -981,7 +983,7 @@ Nothing in the approved design conflicts with the brief's scope. It departs from
 - The sixth connection test and the eleventh new run in a minute return 429, even when each run finishes at once. Re-runs count.
 - Two users testing one host share its limit, and so do two endpoints or two ports on it.
 - Another user's endpoint returns 404 and doesn't use the destination limit.
-- The sixth simultaneous connection test returns 429, and the worker still sends.
+- The third simultaneous connection test of one user returns 429 while another user's works. So does the sixth in total, and the worker still sends.
 - Never more than 10 outbound requests are open at once.
 - Limits reset after a minute, tested with a controlled clock.
 
@@ -1054,7 +1056,7 @@ Limits on runs (L471), redaction (L472, L647), a safe subset of response headers
 
 **Remaining limitations**
 - **Counters are kept in memory.** Rate limits reset on restart and apply to one server process.
-- **Destination limits work by hostname.** Someone with many hostnames for one server can get around them. A busy shared host can also reach its limit because of other users.
+- **Destination limits work by hostname.** Someone with many hostnames for one server can get around them. Counting by IP address was considered and rejected, because unrelated sites often share one. A busy shared host can also reach its limit because of other users.
 - **The per-endpoint run limit can't be reached first**, because an endpoint has one owner and the user limit is also 10. It is kept for L471, and matters if the two values ever differ.
 - **Hostnames stay readable in the database**, so a token in a subdomain isn't protected.
 - **Payloads aren't encrypted.** The UI should say not to put real secrets in them.

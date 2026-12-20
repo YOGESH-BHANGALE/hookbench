@@ -38,23 +38,30 @@ describe('endpoints', () => {
 
   const appWith = (limits) =>
     supertest(createApp({ authRateLimit: 1000, urlPolicy: policy, limits }));
+  const clientWith = (urlPolicy) =>
+    supertest(createApp({ authRateLimit: 1000, urlPolicy, limits: NO_LIMITS }));
 
   async function createProject(user) {
     const response = await request.post('/api/projects').set(user.auth).send({ name: 'Project' });
     return response.body.project;
   }
 
-  const post = (body, { user = alice, projectId = project.id, client = request } = {}) =>
-    client.post(`/api/projects/${projectId}/endpoints`).set(user.auth).send(body);
+  // A supertest request starts only when it is awaited. Being async, these
+  // helpers start it at once and return an ordinary promise.
+  async function post(body, { user = alice, projectId = project.id, client = request } = {}) {
+    return client.post(`/api/projects/${projectId}/endpoints`).set(user.auth).send(body);
+  }
 
-  const patch = (endpoint, body, user = alice) =>
-    request
+  async function patch(endpoint, body, user = alice) {
+    return request
       .patch(`/api/endpoints/${endpoint.id}`)
       .set(user.auth)
       .send({ version: endpoint.version, ...body });
+  }
 
-  const testConnection = (endpoint, { user = alice, client = request } = {}) =>
-    client.post(`/api/endpoints/${endpoint.id}/test-connection`).set(user.auth);
+  async function testConnection(endpoint, { user = alice, client = request } = {}) {
+    return client.post(`/api/endpoints/${endpoint.id}/test-connection`).set(user.auth);
+  }
 
   const validBody = (overrides) => ({
     name: 'Receiver',
@@ -185,6 +192,8 @@ describe('endpoints', () => {
         'long header value': header('X-Key', 'a'.repeat(2049)),
         'bad header name': header('X Key'),
         'long header name': header('a'.repeat(101)),
+        '__proto__ header': header('__proto__'),
+        '__proto__ signature header': { signatureHeader: '__Proto__' },
         'duplicate header': {
           headers: [
             { name: 'X-Key', value: 'a' },
@@ -245,6 +254,11 @@ describe('endpoints', () => {
         })),
       );
       assert.equal((await post(validBody())).status, 409);
+
+      // Simultaneous requests must not get past the limit together.
+      await WebhookEndpoint.deleteOne({ project: project.id });
+      await Promise.all(Array.from({ length: 5 }, () => post(validBody())));
+      assert.ok((await WebhookEndpoint.countDocuments({ project: project.id })) <= 50);
     });
   });
 
@@ -411,7 +425,7 @@ describe('endpoints', () => {
         urlChange = patch(endpoint, {
           url: 'https://b.example/',
           authorisationConfirmed: true,
-        }).then((response) => response);
+        });
         return urlChange.then(() => original.apply(this, args));
       });
       const stale = await patch(endpoint, { headers: [{ name: 'Authorization' }] });
@@ -469,7 +483,7 @@ describe('endpoints', () => {
           return policy.check(url);
         },
       };
-      const client = supertest(createApp({ authRateLimit: 1000, urlPolicy: slowPolicy }));
+      const client = clientWith(slowPolicy);
 
       assert.equal((await post(validBody(), { client })).status, 409);
       assert.equal(await WebhookEndpoint.countDocuments(), 0);
@@ -609,7 +623,101 @@ describe('endpoints', () => {
       assert.equal(requests.length, 0);
     });
 
-    it('never logs the URL, the secret or a header value', async () => {
+    it('takes less than 10 seconds in total, including the checks before it', async () => {
+      const endpoint = await createLocal('/slow?ms=3000');
+      // Pretend that the database query takes 9 seconds.
+      const now = Date.now;
+      let delay = 0;
+      const clock = mock.method(Date, 'now', () => now() + delay);
+      const query = mock.method(TestRun, 'exists', async () => {
+        delay = 9000;
+        return null;
+      });
+
+      const { body } = await testConnection(endpoint);
+      query.mock.restore();
+      clock.mock.restore();
+
+      assert.equal(body.result.outcome, 'timeout');
+      assert.ok(body.result.latencyMs < 1000, `took ${body.result.latencyMs} ms`);
+    });
+
+    it('uses the old URL with the old secret if both change during the test', async () => {
+      const endpoint = await createLocal('/webhook?v=old');
+      const original = Project.findOne;
+      const paused = mock.method(Project, 'findOne', async function findOne(...args) {
+        paused.mock.restore();
+        const changed = await patch(endpoint, {
+          url: `${receiver.origin}/ok?v=new`,
+          authorisationConfirmed: true,
+          signingSecret: 'another-secret',
+          headers: [],
+        });
+        assert.equal(changed.status, 200);
+        return original.apply(this, args);
+      });
+
+      // 200 from /webhook proves that the request was signed with the old secret.
+      assert.equal((await testConnection(endpoint)).body.result.status, 200);
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0].url, '/webhook?v=old');
+      assert.equal(requests[0].headers.authorization, 'Bearer HEADERTOKEN');
+    });
+
+    it('never logs or returns a secret, whichever step fails', async () => {
+      const endpoint = await createLocal('/ok/PATHTOKEN?token=QUERYTOKEN');
+      const detail = `${receiver.origin}/ok/PATHTOKEN Bearer HEADERTOKEN endpoint-test-secret`;
+      const fail = () => {
+        throw Object.assign(new Error(detail), { cause: new Error(detail), input: detail });
+      };
+      const brokenPolicy = (part) => ({ ...policy, [part]: fail });
+      const { port } = new URL(receiver.origin);
+      names['hidden.example'] = ['93.184.215.14'];
+      const named = await createEndpoint({ url: `https://hidden.example:${port}/PATHTOKEN` });
+      // Passes encryption but is refused by the network layer.
+      const badHeader = await createLocal('/ok');
+      const context = { endpointId: badHeader.id, field: 'header', origin: receiver.origin };
+      await WebhookEndpoint.updateOne(
+        { _id: badHeader.id },
+        {
+          $set: {
+            'headers.0.encryptedValue': encrypt('HEADERTOKEN\nX: 1', {
+              ...context,
+              headerName: 'Authorization',
+            }),
+          },
+        },
+      );
+
+      const steps = {
+        database: () => {
+          const broken = mock.method(TestRun, 'exists', fail);
+          return testConnection(endpoint).finally(() => broken.mock.restore());
+        },
+        'URL check on save': () =>
+          post(validBody(), { client: clientWith(brokenPolicy('check')) }),
+        'URL check before sending': () =>
+          testConnection(endpoint, { client: clientWith(brokenPolicy('parse')) }),
+        DNS: () => testConnection(named, { client: clientWith(brokenPolicy('lookup')) }),
+        'network layer': () => testConnection(badHeader),
+      };
+
+      for (const [name, run] of Object.entries(steps)) {
+        const logged = [];
+        const spies = ['log', 'warn', 'error'].map((level) =>
+          mock.method(console, level, (...args) => logged.push(args.map(String).join(' '))),
+        );
+        const response = await run();
+        for (const spy of spies) spy.mock.restore();
+
+        const output = response.text + logged.join('\n');
+        assert.doesNotMatch(output, /TOKEN|endpoint-test-secret/, name);
+        assert.ok(response.status === 500 || response.body.result.outcome === 'network_error', name);
+      }
+      assert.equal(requests.length, 0);
+    });
+
+    it('logs one safe entry for an unexpected error', async () => {
       const endpoint = await createLocal('/ok/PATHTOKEN?token=QUERYTOKEN');
       const logged = [];
       const spies = ['log', 'warn', 'error'].map((level) =>
@@ -696,28 +804,104 @@ describe('endpoints', () => {
       assert.equal((await testConnection(endpoint, { client })).status, 200);
     });
 
-    it('runs at most 5 connection tests at once', async () => {
+    it('counts different ports of one host together', async (t) => {
+      const second = await startServer(http.createServer((req, res) => res.end()));
+      t.after(() => second.close());
+      // Allows both local servers, which the real policy never does.
+      const bothPorts = {
+        ...policy,
+        parse: (url) => new URL(url),
+        check: async (url) => new URL(url),
+      };
+      const client = supertest(
+        createApp({
+          authRateLimit: 1000,
+          urlPolicy: bothPorts,
+          limits: { ...NO_LIMITS, connectionTestsPerDestination: 1 },
+        }),
+      );
+      const first = await createLocal('/ok');
+      const { body } = await post(validBody({ url: `${second.origin}/` }), { client });
+
+      assert.equal((await testConnection(first, { client })).status, 200);
+      assert.equal((await testConnection(body.endpoint, { client })).status, 429);
+    });
+
+    async function waitUntil(condition) {
+      const deadline = Date.now() + 5000;
+      while (!condition()) {
+        assert.ok(Date.now() < deadline, 'waited too long');
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    }
+
+    it('runs 2 connection tests per user and 5 in total at once', async (t) => {
       const waiting = [];
       const held = await startServer(http.createServer((req, res) => waiting.push(res)));
-      const heldPolicy = createUrlPolicy({ allowedOrigin: held.origin });
-      const client = supertest(
-        createApp({ authRateLimit: 1000, urlPolicy: heldPolicy, limits: NO_LIMITS }),
-      );
-      const { body } = await post(validBody({ url: `${held.origin}/` }), { client });
+      t.after(() => held.close());
+      const client = clientWith(createUrlPolicy({ allowedOrigin: held.origin }));
+      const users = [alice, bob, await registerUser(request)];
+      const tests = [];
+      for (const user of users) {
+        const { id: projectId } = await createProject(user);
+        const url = `${held.origin}/`;
+        const { body } = await post(validBody({ url }), { user, projectId, client });
+        tests.push(() => testConnection(body.endpoint, { user, client }));
+      }
+      const [byAlice, byBob, byCarol] = tests;
 
-      const open = Array.from({ length: 5 }, () =>
-        testConnection(body.endpoint, { client }).then((response) => response),
-      );
-      while (waiting.length < 5) await new Promise((resolve) => setTimeout(resolve, 10));
+      const open = [byAlice(), byAlice()];
+      await waitUntil(() => waiting.length === 2);
+      const third = await byAlice();
+      // Alice has used up her own places, but not anyone else's.
+      open.push(byBob(), byBob(), byCarol());
+      await waitUntil(() => waiting.length === 5);
+      const sixth = await byCarol();
 
-      const sixth = await testConnection(body.endpoint, { client });
       for (const response of waiting) response.end();
       const finished = await Promise.all(open);
-      await held.close();
-
-      assert.equal(sixth.status, 429);
-      assert.equal(sixth.headers['retry-after'], '1');
+      assert.deepEqual([third.status, sixth.status], [429, 429]);
+      assert.equal(third.headers['retry-after'], '1');
       assert.deepEqual(finished.map(({ status }) => status), [200, 200, 200, 200, 200]);
+
+      // All places are free again.
+      const again = byAlice();
+      await waitUntil(() => waiting.length === 6);
+      waiting.at(-1).end();
+      assert.equal((await again).status, 200);
+    });
+
+    it('runs 2 URL checks per user and 10 in total at once', async () => {
+      const waiting = [];
+      const client = clientWith({
+        ...policy,
+        check: (url) => new Promise((resolve) => waiting.push(() => resolve(new URL(url)))),
+      });
+      const savers = [];
+      for (let n = 0; n < 6; n += 1) {
+        const user = await registerUser(request);
+        const { id: projectId } = await createProject(user);
+        savers.push(() => post(validBody(), { user, projectId, client }));
+      }
+
+      // A check that is wrongly allowed would wait forever, so end it after a while.
+      const expectRefused = async (save) => {
+        const saving = save();
+        const timer = setTimeout(() => waiting.at(-1)(), 500);
+        assert.equal((await saving).status, 429);
+        clearTimeout(timer);
+      };
+
+      const open = [savers[0](), savers[0]()];
+      await waitUntil(() => waiting.length === 2);
+      await expectRefused(savers[0]);
+
+      open.push(...savers.slice(1, 5).flatMap((save) => [save(), save()]));
+      await waitUntil(() => waiting.length === 10);
+      await expectRefused(savers[5]);
+
+      for (const finish of waiting) finish();
+      for (const { status } of await Promise.all(open)) assert.equal(status, 201);
     });
   });
 });

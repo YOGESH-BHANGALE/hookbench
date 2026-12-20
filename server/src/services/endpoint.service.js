@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { Project, TestRun, TestSuite, WebhookEndpoint } from '../models/index.js';
+import { createWithinLimit } from '../utils/createWithinLimit.js';
 import { HttpError } from '../utils/httpError.js';
 import { TargetError } from '../utils/safeUrl.js';
 import { createSlots } from '../utils/slots.js';
@@ -19,8 +20,8 @@ const CONNECTION_TEST_LIMIT_MS = 9500;
 const CREDENTIAL_FIELDS = '+encryptedUrl +headers +encryptedSecret';
 
 // Limits for the whole server process.
-const urlCheckSlots = createSlots(10);
-const connectionTestSlots = createSlots(5);
+const urlCheckSlots = createSlots({ limit: 10, perUser: 2 });
+const connectionTestSlots = createSlots({ limit: 5, perUser: 2 });
 
 function invalid(path, message) {
   return new HttpError(400, 'Validation failed', { details: [{ path, message }] });
@@ -65,9 +66,9 @@ export function decryptTarget({ endpointId, origin, encryptedUrl, headers, encry
 
 // ---------- Checks shared by create and update
 
-async function checkUrl(urlPolicy, text) {
+async function checkUrl(userId, urlPolicy, text) {
   try {
-    return await urlCheckSlots(() => urlPolicy.check(text));
+    return await urlCheckSlots(userId, () => urlPolicy.check(text));
   } catch (error) {
     if (error instanceof TargetError) throw invalid('url', error.message);
     throw error;
@@ -91,16 +92,13 @@ export async function listEndpoints(userId, projectId) {
 
 export async function createEndpoint(userId, projectId, body, urlPolicy) {
   await requireChangeableProject(userId, projectId);
-  if ((await WebhookEndpoint.countDocuments({ project: projectId })) >= MAX_ENDPOINTS_PER_PROJECT) {
-    throw new HttpError(409, `A project can have at most ${MAX_ENDPOINTS_PER_PROJECT} endpoints`);
-  }
   checkSignatureHeader(body.signatureHeader, body.headers);
 
-  const { href, origin } = await checkUrl(urlPolicy, body.url);
+  const { href, origin } = await checkUrl(userId, urlPolicy, body.url);
   // Chosen here because the encrypted values are tied to the ID.
   const _id = new mongoose.Types.ObjectId();
 
-  const endpoint = await WebhookEndpoint.create({
+  const document = {
     _id,
     project: projectId,
     name: body.name,
@@ -115,6 +113,11 @@ export async function createEndpoint(userId, projectId, body, urlPolicy) {
     expectedStatus: body.expectedStatus,
     active: body.active,
     authorisationConfirmedAt: new Date(),
+  };
+  const endpoint = await createWithinLimit(WebhookEndpoint, document, {
+    filter: { project: projectId },
+    max: MAX_ENDPOINTS_PER_PROJECT,
+    message: `A project can have at most ${MAX_ENDPOINTS_PER_PROJECT} endpoints`,
   });
 
   // The project may have been deleted while the URL was being checked.
@@ -135,11 +138,11 @@ function isSameUrl(endpoint, href) {
   }
 }
 
-async function findNewUrl(endpoint, text, urlPolicy) {
+async function findNewUrl(userId, endpoint, text, urlPolicy) {
   if (text === undefined) return null;
   // Normalised first, so adding the default port is not treated as a change.
   if (URL.canParse(text) && isSameUrl(endpoint, new URL(text).href)) return null;
-  return checkUrl(urlPolicy, text);
+  return checkUrl(userId, urlPolicy, text);
 }
 
 // The new list replaces the old one. A header without a value keeps its stored
@@ -172,7 +175,7 @@ export async function updateEndpoint(userId, endpointId, body, urlPolicy) {
     if (body[field] !== undefined) set[field] = body[field];
   }
 
-  const newUrl = await findNewUrl(endpoint, body.url, urlPolicy);
+  const newUrl = await findNewUrl(userId, endpoint, body.url, urlPolicy);
   const origin = newUrl?.origin ?? endpoint.origin;
 
   if (newUrl) {
@@ -279,7 +282,7 @@ export async function testConnection(userId, endpoint, urlPolicy) {
   const { signatureHeader } = endpoint;
   const timeLeft = CONNECTION_TEST_LIMIT_MS - (Date.now() - started);
 
-  return connectionTestSlots(() =>
+  return connectionTestSlots(userId, () =>
     sendRequest({
       url,
       urlPolicy,

@@ -14,9 +14,10 @@ import { startServer } from './helpers.js';
 const event = { id: 'event-1', type: 'order.paid', body: '{ "id":12345678901234567890 }' };
 
 describe('request headers', () => {
+  const build = (options) => Object.fromEntries(buildHeaders({ event, ...options }));
+
   it('signs the exact body under the configured header name', () => {
-    const headers = buildHeaders({
-      event,
+    const headers = build({
       attempt: 2,
       headers: [{ name: 'X-Api-Key', value: 'key' }],
       secret: 'test-secret',
@@ -34,10 +35,22 @@ describe('request headers', () => {
   });
 
   it('sends no signature without a secret, and a new delivery ID every time', () => {
-    const build = () => buildHeaders({ event, signatureHeader: 'X-HookBench-Signature' });
+    const first = build({ signatureHeader: 'X-HookBench-Signature' });
+    const second = build({ signatureHeader: 'X-HookBench-Signature' });
 
-    assert.equal(build()['X-HookBench-Signature'], undefined);
-    assert.notEqual(build()['X-HookBench-Delivery-Id'], build()['X-HookBench-Delivery-Id']);
+    assert.equal(first['X-HookBench-Signature'], undefined);
+    assert.notEqual(first['X-HookBench-Delivery-Id'], second['X-HookBench-Delivery-Id']);
+  });
+
+  it('never loses a header because of its name', () => {
+    const list = buildHeaders({ event, secret: 'test-secret', signatureHeader: '__proto__' });
+    assert.ok(list.some(([name, value]) => name === '__proto__' && /^sha256=/.test(value)));
+  });
+
+  it('lets a custom User-Agent replace the default one', () => {
+    const list = buildHeaders({ event, headers: [{ name: 'user-agent', value: 'Mine' }] });
+    const agents = list.filter(([name]) => name.toLowerCase() === 'user-agent');
+    assert.deepEqual(agents, [['user-agent', 'Mine']]);
   });
 });
 
@@ -186,6 +199,28 @@ describe('sending a request', () => {
     assert.equal(requests.length, 0);
   });
 
+  it('opens no connection if DNS answers after the timeout', async (t) => {
+    let connections = 0;
+    const server = http.createServer().on('connection', () => (connections += 1));
+    const local = await startServer(server);
+    t.after(() => local.close());
+    const { port } = new URL(local.origin);
+    const answer = [{ address: '127.0.0.1', family: 4 }];
+    const latePolicy = {
+      parse: (url) => new URL(url),
+      lookup: (name, options, done) => setTimeout(() => done(null, answer), 200),
+    };
+
+    const result = await send(`http://late.example:${port}/`, {
+      urlPolicy: latePolicy,
+      timeoutMs: 100,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    assert.equal(result.errorCode, 'DESTINATION_UNAVAILABLE');
+    assert.equal(connections, 0);
+  });
+
   it('blocks a name that was public when saved and is private when connecting', async () => {
     const { port } = new URL(receiver.origin);
     names['rebind.example'] = ['93.184.215.14'];
@@ -203,7 +238,10 @@ describe('sending a request', () => {
 // the repository.
 const hasOpenssl = spawnSync('openssl', ['version']).status === 0;
 
-describe('HTTPS', { skip: !hasOpenssl && 'openssl is not installed' }, () => {
+// Skipping is fine on a developer's computer, but CI must always run this.
+const skip = !hasOpenssl && !process.env.CI && 'openssl is not installed';
+
+describe('HTTPS', { skip }, () => {
   let folder;
   let server;
   let received = 0;
