@@ -7,6 +7,7 @@ import supertest from 'supertest';
 import { createApp } from '../src/app.js';
 import { errorHandler } from '../src/middleware/errors.js';
 import { User } from '../src/models/index.js';
+import { describeError } from '../src/utils/describeError.js';
 import { registerUser, startTestDatabase } from './helpers.js';
 
 const request = supertest(createApp({ authRateLimit: 1000 }));
@@ -20,6 +21,15 @@ describe('without a database', () => {
     assert.deepEqual(response.body, { error: 'Database unavailable' });
     assert.ok(Date.now() - started < 1000);
     assert.equal((await request.get('/api/health')).body.status, 'degraded');
+  });
+});
+
+describe('describeError', () => {
+  it('names the error code only if there is one', () => {
+    const withCode = Object.assign(new Error('x'), { code: 'EBROKEN' });
+    assert.match(describeError(withCode), /^Error \(EBROKEN\)\n/);
+    assert.match(describeError(new TypeError('x')), /^TypeError\n/);
+    assert.equal(describeError(undefined), 'Error');
   });
 });
 
@@ -43,9 +53,19 @@ describe('error responses', () => {
     assert.equal(oversized.status, 413);
     assert.deepEqual(oversized.body, { error: 'Request body is too large' });
 
-    const unknown = await request.get('/api/nope');
-    assert.equal(unknown.status, 404);
-    assert.deepEqual(unknown.body, { error: 'Not found' });
+    // Also when the app serves the client, which answers all other addresses.
+    const withClient = supertest(createApp({ clientDir: import.meta.dirname }));
+    for (const app of [request, withClient]) {
+      const unknown = await app.get('/api/nope');
+      assert.equal(unknown.status, 404);
+      assert.deepEqual(unknown.body, { error: 'Not found' });
+    }
+  });
+
+  it('tells browsers not to keep any API answer', async () => {
+    for (const path of ['/api/health', '/api/auth/me', '/api/nope']) {
+      assert.equal((await request.get(path)).headers['cache-control'], 'no-store', path);
+    }
   });
 
   it('hides an unexpected error and logs where it happened, but not its message', async () => {
@@ -153,6 +173,17 @@ describe('server configuration', () => {
       );
       assert.doesNotMatch(output, /user|pass/);
     }
+  });
+
+  it('refuses an invalid TRUSTED_PROXIES', () => {
+    for (const TRUSTED_PROXIES of ['true', '-1', '1.5']) {
+      assertRefused({ TRUSTED_PROXIES }, /TRUSTED_PROXIES/);
+    }
+  });
+
+  it('refuses to start in production without the built client', () => {
+    const env = { NODE_ENV: 'production', CLIENT_DIR: path.join(import.meta.dirname, 'nowhere') };
+    assertRefused(env, /Run "npm run build" first/);
   });
 
   it('refuses an invalid BLOCKED_TARGET_RANGES', () => {

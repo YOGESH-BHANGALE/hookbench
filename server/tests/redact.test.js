@@ -28,6 +28,23 @@ describe('redaction', () => {
     }
   });
 
+  it('finds a value that was encoded twice', () => {
+    const inJson = (text) => JSON.stringify({ t: text });
+    // What PHP, for example, makes of a slash.
+    const slashed = (text) => inJson(text).replaceAll('/', '\\/');
+    const cases = {
+      'JSON inside JSON': inJson(inJson(TOKEN)),
+      'JSON inside JSON, with escaped slashes': slashed(slashed(TOKEN)),
+      'JSON inside a URL': encodeURIComponent(inJson(TOKEN)),
+      'URL inside JSON': inJson(encodeURIComponent(TOKEN)).replaceAll('%', '\\u0025'),
+      'URL inside a URL': encodeURIComponent(encodeURIComponent(TOKEN)),
+    };
+    for (const [name, text] of Object.entries(cases)) {
+      assert.match(redact(text), /\[redacted\]/, name);
+      assert.doesNotMatch(redact(text), /abc|123|def|4567/, name);
+    }
+  });
+
   it('finds decoded Basic credentials', () => {
     const value = `Basic ${Buffer.from('asha:hunter22').toString('base64')}`;
     assert.equal(
@@ -75,11 +92,15 @@ describe('redaction', () => {
     const values = Array.from({ length: 10 }, (_, n) => `${'K'.repeat(2046 - n)}Q`);
     const hostile = `${'K'.repeat(2047)}z`.repeat(16);
 
-    const started = performance.now();
+    // Processor time, so that other programs on a busy computer do not count.
+    const started = process.cpuUsage();
     createRedactor(values)(hostile);
     createRedactor(values)('\\u004b'.repeat(5461));
     createRedactor(values)('%4b'.repeat(10_922));
-    const time = performance.now() - started;
+    // Every form has something to decode.
+    createRedactor(values)(`${'K'.repeat(2047)}z`.repeat(15) + '\\\\u0025%255c%25');
+    const { user, system } = process.cpuUsage(started);
+    const time = (user + system) / 1000;
 
     assert.ok(time < 1000, `took ${time} ms`);
   });

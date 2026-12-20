@@ -9,3 +9,5 @@ process.env.ENCRYPTION_KEY = 'ab'.repeat(32);
 process.env.HOST = '';
 process.env.DEV_ALLOWED_TARGET_ORIGIN = '';
 process.env.BLOCKED_TARGET_RANGES = '';
+process.env.TRUSTED_PROXIES = '';
+process.env.CLIENT_DIR = '';

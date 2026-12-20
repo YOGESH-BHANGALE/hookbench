@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import jwt from 'jsonwebtoken';
 import supertest from 'supertest';
@@ -163,6 +164,22 @@ describe('authentication', () => {
       }
     });
 
+    it('never uses anything but a plain ID from a token in a query', async () => {
+      await registerUser(request);
+      const { exp } = jwt.decode((await registerUser(request)).token);
+
+      // A real token cannot look like this. An object would match any user.
+      for (const sub of [{ $ne: null }, 'not-an-id', 5, undefined]) {
+        const payload = Buffer.from(JSON.stringify({ sub, exp })).toString('base64url');
+        const header = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url');
+        const signature = createHmac('sha256', process.env.JWT_SECRET)
+          .update(`${header}.${payload}`)
+          .digest('base64url');
+        const response = await me(`Bearer ${header}.${payload}.${signature}`);
+        assert.equal(response.status, 401, JSON.stringify(sub));
+      }
+    });
+
     it('rejects a valid token whose user no longer exists', async () => {
       const { user, token } = await registerUser(request);
       await User.deleteOne({ _id: user.id });
@@ -182,5 +199,24 @@ describe('authentication', () => {
 
     assert.equal(blocked.status, 429);
     assert.equal(blocked.body.error, 'Too many attempts, try again later');
+  });
+
+  it('counts attempts by the address that a trusted proxy reports, and by no other', async () => {
+    const attemptFrom = (app) => (address) =>
+      app
+        .post('/api/auth/login')
+        .set('X-Forwarded-For', address)
+        .send({ email: 'a@example.com', password: 'guess' });
+
+    // No proxy: anybody can send this header, so it must not give a new count.
+    const direct = attemptFrom(supertest(createApp({ authRateLimit: 1 })));
+    assert.equal((await direct('203.0.113.1')).status, 401);
+    assert.equal((await direct('203.0.113.2')).status, 429);
+
+    // One proxy: it adds the last address. The client can only make up the others.
+    const proxied = attemptFrom(supertest(createApp({ authRateLimit: 1, trustedProxies: 1 })));
+    assert.equal((await proxied('203.0.113.1')).status, 401);
+    assert.equal((await proxied('203.0.113.2')).status, 401);
+    assert.equal((await proxied('198.51.100.9, 203.0.113.2')).status, 429);
   });
 });

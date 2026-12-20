@@ -241,17 +241,17 @@ describe('DNS lookups', () => {
   it('gives up on time, and slow names do not hold up others', async () => {
     const started = performance.now();
     const slow = Array.from({ length: 12 }, (_, n) =>
-      resolveHostname(`slow${n}.example`, { timeoutMs: 500, servers: address(silent) }),
+      resolveHostname(`slow${n}.example`, { timeoutMs: 1500, servers: address(silent) }),
     );
 
-    const fast = await resolveHostname('a.example', { servers: address(working) });
-    const fastTime = performance.now() - started;
-    const answers = await Promise.all(slow);
+    // The fast one must win the race, however busy the computer is.
+    const fast = resolveHostname('a.example', { servers: address(working) });
+    assert.deepEqual(await Promise.race([fast, ...slow]), [PUBLIC]);
 
-    assert.deepEqual(fast, [PUBLIC]);
-    assert.ok(fastTime < 400, `took ${fastTime} ms`);
-    assert.deepEqual(answers.flat(), []);
-    assert.ok(performance.now() - started < 2000);
+    // All at once: in groups of four, for example, they would need 4.5 seconds.
+    assert.deepEqual((await Promise.all(slow)).flat(), []);
+    const time = performance.now() - started;
+    assert.ok(time < 4000, `took ${time} ms`);
   });
 
   it('asks the operating system only if no DNS server can be reached', async () => {

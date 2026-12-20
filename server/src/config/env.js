@@ -80,6 +80,11 @@ const envSchema = z.object({
     .transform((text) => Buffer.from(text, 'hex')),
   DEV_ALLOWED_TARGET_ORIGIN: optional(z.string().optional()),
   BLOCKED_TARGET_RANGES: addressRanges,
+  // The default trusts nobody: anyone can send an X-Forwarded-For header.
+  TRUSTED_PROXIES: optional(z.coerce.number().int().min(0).max(10).default(0)),
+  CLIENT_DIR: optional(
+    z.string().default(path.resolve(import.meta.dirname, '../../../client/dist')),
+  ),
 }).superRefine(checkAllowedOrigin);
 
 const result = envSchema.safeParse(process.env);

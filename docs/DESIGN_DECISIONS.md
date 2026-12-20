@@ -1,6 +1,6 @@
 # HookBench design decisions
 
-**Status:** revision 5, **approved** by the owner for Phases 2 to 7. Phase 1 was built from revision 4 (commit `ee5e88d`). Revision 5 adds the endpoint security review: sections 25 to 29 are new, and sections 3, 4, 5, 7, 8, 13, 14, 17, 22 and 23 changed. Progress is tracked in [PROGRESS.md](PROGRESS.md).
+**Status:** revision 5, **approved** by the owner for Phases 2 to 7. Phase 1 was built from revision 4 (commit `ee5e88d`). Revision 5 adds the endpoint security review: sections 25 to 29 are new, and sections 3, 4, 5, 7, 8, 13, 14, 17, 22 and 23 changed. Progress is tracked in [PROGRESS.md](PROGRESS.md). Phase 6 added what its tests showed to sections 11, 18 and 26.
 **Date:** 2026-12-20
 **Reviewed against:** `HOOKBENCH_ASSIGNMENT_AGENT_BRIEF.md` (cited as "brief L123") and the Phase 0 code at commit `b20f861`.
 
@@ -482,6 +482,7 @@ No automatic expiry (TTL) in the MVP, because reports depend on the attempts.
 **Final decision**
 - When claiming, set `claimToken` (a random UUID) and `leaseExpiresAt` to now plus 150 seconds. That is the 120-second run limit plus 30 seconds.
 - On every poll, mark runs whose lease has expired as `inconclusive` with reason `worker_lost`. Don't send their requests again.
+- A lost run whose stored data is damaged can't get a complete report. Close it without one, so that it doesn't keep all other runs from starting. After any other error, such as a lost connection, leave it open and try again (added in Phase 6).
 - Before closing a lost or timed-out run, insert an inconclusive result for each scenario that has none, using its `caseResultId` from the run. Attempts already saved stay attached to their case, and the report is complete.
 - Close the run only after those results are saved. If that is interrupted, the next poll repeats it safely, because `{ run, position }` is unique.
 - Finish a run only if `{ _id, status: 'running', claimToken }` still matches.
@@ -735,6 +736,10 @@ For limits on stored records, count before saving and again afterwards, and remo
 - In production, Express serves `client/dist` from the same origin as the API, so no CORS setup is needed.
 - Order: API routes, JSON 404 for unknown `/api` paths, static files, then `index.html` for other GET requests.
 - `server.js` passes the folder to `createApp`. If `NODE_ENV` is `production` and the build is missing, the server exits with a clear message.
+- Added in Phase 6:
+  - Files in `/assets` have a hash in their name and are cached for a year. The page itself is checked every time. API answers are sent with `no-store`.
+  - The `upgrade-insecure-requests` rule that Helmet adds is off. Tested in Edge: with it, a page opened over plain HTTP under a name other than `localhost` stays empty, because its script is requested over HTTPS.
+  - `TRUSTED_PROXIES` says how many reverse proxies stand in front of the server. The default is 0. Otherwise anybody could get around the login limit by sending an `X-Forwarded-For` header.
 
 **Reason.** One process and one address are the simplest thing to deploy and explain. Tested with the Phase 0 build on Express 5: page links such as `/runs/123` returned the app, scripts had the right type, and `/api/nope` returned a JSON 404, not the page.
 
@@ -933,8 +938,8 @@ Nothing in the approved design conflicts with the brief's scope. It departs from
 **Final decision: redaction**
 - Order: read up to 32 KiB, evaluate assertions on the raw data in memory, redact, cut to 8 KiB, store. Raw data is never stored or logged.
 - Values to hide: the signing secret, the signature, every custom header value, the full URL, its path with query, each query value, and path segments of 16 characters or more. For a value such as `Bearer abc`, also hide the part after the scheme, and for `Basic`, the decoded text and password.
-- Find them as plain text, in JSON-escaped form and in URL-encoded form. Decode the text once for each form, then use a search whose time grows in line with the text size (KMP). Don't build regular expressions from secrets.
-- If the body was cut at 32 KiB, discard its last part, 6 times the longest value, so half a secret can't remain at the end.
+- Find them as plain text, in JSON-escaped form and in URL-encoded form, also with one of these inside the other (added in Phase 6). Decode the text once for each form, then use a search whose time grows in line with the text size (KMP). Don't build regular expressions from secrets.
+- If the body was cut at 32 KiB, discard its last part, 18 times the longest value (6 before Phase 6), so half a secret can't remain at the end.
 - Don't search bodies for values shorter than 6 characters. Replacing `1` everywhere would make previews useless. They are still masked in the stored request headers.
 - Apply the same function to the request body preview, response body, stored response headers, and the `expected` and `actual` values of assertions. Cut `actual` to 256 characters afterwards.
 
@@ -1060,7 +1065,7 @@ Limits on runs (L471), redaction (L472, L647), a safe subset of response headers
 - **The per-endpoint run limit can't be reached first**, because an endpoint has one owner and the user limit is also 10. It is kept for L471, and matters if the two values ever differ.
 - **Hostnames stay readable in the database**, so a token in a subdomain isn't protected.
 - **Payloads aren't encrypted.** The UI should say not to put real secrets in them.
-- **Redaction can't catch everything**, such as a value that is hashed, reversed, split, encoded twice or shorter than 6 characters.
+- **Redaction can't catch everything**, such as a value that is hashed, reversed, split, encoded more than twice or shorter than 6 characters.
 - **Timing may still hint** whether a hostname is private or nonexistent, even with identical messages.
 - **One encryption key, no rotation.** Anyone with both the key and the database can read everything.
 - **Own public address.** Behind a router, it must be added to `BLOCKED_TARGET_RANGES` by hand.

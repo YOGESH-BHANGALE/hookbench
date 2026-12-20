@@ -1,17 +1,14 @@
 const REPLACEMENT = '[redacted]';
 // Replacing very short values, such as "1", would make every preview unreadable.
 const MIN_LENGTH = 6;
-// The longest form of one character, \u0061, is six characters long.
-const MAX_ESCAPE_LENGTH = 6;
+// The longest form of one character that is expected here: \u0061 with each of
+// its six characters written as %xx.
+const MAX_ESCAPE_LENGTH = 18;
 
 const SIMPLE_ESCAPES = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
 
 // The decoders undo JSON or URL escaping. Next to the decoded text they return,
 // for each of its characters, where that character starts in the original text.
-
-function decodePlain(text) {
-  return { decoded: text, positions: null };
-}
 
 function decodeJson(text) {
   let decoded = '';
@@ -58,26 +55,51 @@ function decodeUrl(text) {
   return { decoded, positions };
 }
 
-const same = (text) => text;
+// Receivers often put one encoding inside another, such as JSON in a JSON text,
+// so up to two are undone, one after the other.
+const JSON_FORM = { decode: decodeJson, escape: '\\' };
+const URL_FORM = { decode: decodeUrl, escape: '%' };
 const FORMS = [
-  { decode: decodePlain, encodePattern: same },
-  { decode: decodeJson, encodePattern: same },
-  { decode: decodeUrl, encodePattern: toBytes },
+  [],
+  [JSON_FORM],
+  [URL_FORM],
+  [JSON_FORM, JSON_FORM],
+  [JSON_FORM, URL_FORM],
+  [URL_FORM, JSON_FORM],
+  [URL_FORM, URL_FORM],
 ];
+
+// Positions always refer to the original text, whatever the number of steps.
+// Returns null if a step has nothing to undo: a shorter form covers that text.
+function decodeAll(text, form) {
+  let result = { decoded: text, positions: null };
+  for (const { decode, escape } of form) {
+    if (!result.decoded.includes(escape)) return null;
+    const { decoded, positions } = decode(result.decoded);
+    const before = result.positions;
+    result = { decoded, positions: before ? positions.map((at) => before[at]) : positions };
+  }
+  return result;
+}
 
 // The Knuth-Morris-Pratt search. It reads the text once, however cleverly the
 // text is chosen. A regular expression built from the secrets could be made to
 // run for minutes by a hostile receiver, which would freeze the whole server.
-function* findAll(text, pattern) {
+function prepareSearch(pattern) {
   const fallback = [0];
   for (let at = 1, matched = 0; at < pattern.length; at += 1) {
     while (matched > 0 && pattern[at] !== pattern[matched]) matched = fallback[matched - 1];
     if (pattern[at] === pattern[matched]) matched += 1;
     fallback[at] = matched;
   }
+  return { pattern, fallback };
+}
+
+function* findAll(text, { pattern, fallback }) {
   for (let at = 0, matched = 0; at < text.length; at += 1) {
-    while (matched > 0 && text[at] !== pattern[matched]) matched = fallback[matched - 1];
-    if (text[at] === pattern[matched]) matched += 1;
+    const code = text.charCodeAt(at);
+    while (matched > 0 && code !== pattern.charCodeAt(matched)) matched = fallback[matched - 1];
+    if (code === pattern.charCodeAt(matched)) matched += 1;
     if (matched === pattern.length) {
       yield [at - matched + 1, at + 1];
       matched = fallback[matched - 1];
@@ -106,16 +128,21 @@ export function createRedactor(values) {
     (value) => value.length >= MIN_LENGTH,
   );
   const longest = Math.max(0, ...patterns.map((pattern) => pattern.length));
+  const searches = patterns.map(prepareSearch);
+  // URL decoding gives bytes, so the values are then compared as bytes too.
+  const byteSearches = patterns.map((pattern) => prepareSearch(toBytes(pattern)));
 
   return function redact(text, { cut = false } = {}) {
     const end = cut ? Math.max(0, text.length - MAX_ESCAPE_LENGTH * longest) : text.length;
     const ranges = [];
 
-    for (const { decode, encodePattern } of FORMS) {
-      const { decoded, positions } = decode(text);
+    for (const form of FORMS) {
+      const found = decodeAll(text, form);
+      if (!found) continue;
+      const { decoded, positions } = found;
       const original = (index) => (positions ? (positions[index] ?? text.length) : index);
-      for (const pattern of patterns) {
-        for (const [from, to] of findAll(decoded, encodePattern(pattern))) {
+      for (const search of form.includes(URL_FORM) ? byteSearches : searches) {
+        for (const [from, to] of findAll(decoded, search)) {
           ranges.push([original(from), original(to)]);
         }
       }

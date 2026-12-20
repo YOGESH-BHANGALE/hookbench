@@ -7,6 +7,7 @@ import {
   TestRun,
   TestSuite,
 } from '../models/index.js';
+import { describeError } from '../utils/describeError.js';
 import { HttpError, tooManyRequests } from '../utils/httpError.js';
 import {
   inOwnedProject,
@@ -273,7 +274,20 @@ export async function recoverLostRuns() {
     leaseExpiresAt: { $lt: new Date() },
   }).select('+claimToken');
   for (const run of lost) {
-    await closeRun(run, { missingReason: 'worker_lost', failureReason: 'worker_lost' });
+    const failureReason = 'worker_lost';
+    try {
+      await closeRun(run, { missingReason: failureReason, failureReason });
+    } catch (error) {
+      // Anything else, such as a lost connection, is tried again later.
+      if (!(error instanceof mongoose.Error.ValidationError)) throw error;
+      // This run is damaged and can never get a complete report. Left open, it
+      // would keep all other runs from starting.
+      console.error(`Run ${run.id} is closed without a complete report: ${describeError(error)}`);
+      await TestRun.updateOne(claimedBy(run), {
+        $set: { status: 'inconclusive', failureReason, completedAt: new Date() },
+        $unset: END_OF_RUN,
+      });
+    }
   }
   return lost.length;
 }

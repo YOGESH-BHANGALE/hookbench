@@ -533,6 +533,8 @@ legend {
 /* ---------- Tables */
 
 .table-scroll {
+  /* Keeps hidden text for screen readers inside, so it cannot widen the page. */
+  position: relative;
   overflow-x: auto;
   background: var(--surface);
   border: 1px solid var(--line);

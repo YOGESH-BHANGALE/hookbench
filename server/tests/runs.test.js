@@ -1027,14 +1027,43 @@ describe('test runs', () => {
       assert.equal(await snapshot(), before);
     });
 
+    it('closes a damaged run too, so it cannot hold up all the others', async (t) => {
+      const damaged = await crash();
+      const other = await crash();
+      // For example a run that an older version of HookBench had saved.
+      await TestRun.collection.updateOne(
+        { _id: new mongoose.Types.ObjectId(damaged.id) },
+        { $unset: { 'scenarios.1.name': 1 } },
+      );
+      await Promise.all([damaged, other].map(({ id }) => expireLease(id)));
+      const log = t.mock.method(console, 'error', () => {});
+
+      assert.equal(await recoverLostRuns(), 2);
+      for (const { id } of [damaged, other]) {
+        const { run } = await report(id);
+        assert.equal(run.status, 'inconclusive');
+        assert.equal(run.failureReason, 'worker_lost');
+      }
+      assert.equal(log.mock.callCount(), 1);
+      assert.equal(await recoverLostRuns(), 0);
+      assert.equal(await TestRun.countDocuments({ execution: { $exists: true } }), 0);
+    });
+
     it('can repeat a recovery that was interrupted', async () => {
       const { id } = await crash();
       await expireLease(id);
-      const broken = mock.method(TestRun, 'updateOne', () => {
-        throw new Error('connection lost');
-      });
-      await assert.rejects(recoverLostRuns());
-      broken.mock.restore();
+      // Whichever step the connection is lost in, the run must stay open.
+      for (const [model, step] of [
+        [TestRun, 'updateOne'],
+        [TestCaseResult, 'distinct'],
+      ]) {
+        const broken = mock.method(model, step, () => {
+          throw new Error('connection lost');
+        });
+        await assert.rejects(recoverLostRuns(), /connection lost/);
+        broken.mock.restore();
+        assert.equal((await report(id)).run.status, 'running', step);
+      }
 
       assert.equal(await recoverLostRuns(), 1);
       const { run, cases } = await report(id);

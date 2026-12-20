@@ -2,7 +2,9 @@
 
 Read this first when resuming in a new session. Design rules are in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md), and Code0 evidence is in [code0/ACTIVITY_LOG.md](code0/ACTIVITY_LOG.md).
 
-**Now:** Phase 5. All screens work. Code0 activity 4 is in progress: Code0 has built the scenario form (`client/src/components/ScenarioEditor.jsx`), and it is reviewed, corrected and verified automatically. The owner's own check and the screenshot are missing.
+**Now:** Phase 6. All checks are done and the problems found are fixed, see [QA_REPORT.md](QA_REPORT.md). Next: Code0 activity 5.
+
+All screens work. Code0 activity 4 is in progress: Code0 has built the scenario form (`client/src/components/ScenarioEditor.jsx`), and it is reviewed, corrected and verified automatically. The owner's own check and the screenshot are missing.
 
 | Phase | Work | Status | Commit |
 |---|---|---|---|
@@ -14,8 +16,8 @@ Read this first when resuming in a new session. Design rules are in [DESIGN_DECI
 | 4 | Runs, worker, delivery, assertions, redaction, analytics API | Done | `aeeb990` |
 | 5 | All React screens | Built. Waiting for the activity 4 evidence | `5cdbb73`, "feat: complete the scenario form" |
 | - | **Code0 activity 4: scenario builder component** | In progress: owner's check and screenshot missing | "feat: complete the scenario form" |
-| 6 | Full QA, security checks, production serving | Not started | |
-| - | **Code0 activity 5: a real bug or failing test** | During Phase 6 | |
+| 6 | Full QA, security checks, production serving | Done | "fix: complete Phase 6 QA and security audit" |
+| - | **Code0 activity 5: a real bug or failing test** | Not started. Bug: the message for an emptied number field | |
 | 7 | README, diagrams, screenshots, submission checklist | Not started | |
 
 ## Working rules
@@ -27,8 +29,8 @@ Read this first when resuming in a new session. Design rules are in [DESIGN_DECI
 
 ## Waiting for the owner
 
-- [ ] Screenshots for Code0 activities 1, 2 and 3
-- [ ] "What I checked myself" notes in the three activity files
+- [ ] Screenshots for Code0 activities 1, 2, 3 and 4
+- [ ] "What I checked myself" notes in the four activity files
 - [ ] Compare the plan with Frigga's original assignment email and deadline
 - [ ] Decide whether `HOOKBENCH_ASSIGNMENT_AGENT_BRIEF.md` should be public
 - [ ] MongoDB, or an Atlas address in `server/.env`

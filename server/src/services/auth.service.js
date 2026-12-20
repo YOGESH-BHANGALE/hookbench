@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { User } from '../models/index.js';
 import { HttpError } from '../utils/httpError.js';
+import { objectId } from '../validation/common.js';
 
 const BCRYPT_COST = 12;
 const TOKEN_LIFETIME = '1d';
@@ -25,7 +26,9 @@ function createToken(user) {
 export function verifyToken(token) {
   try {
     // Naming the algorithm stops a token from choosing its own, such as "none".
-    return jwt.verify(token, env.JWT_SECRET, { algorithms: [TOKEN_ALGORITHM] }).sub;
+    const { sub } = jwt.verify(token, env.JWT_SECRET, { algorithms: [TOKEN_ALGORITHM] });
+    // It is used in a query, where an object such as { $ne: null } matches anybody.
+    return objectId.parse(sub);
   } catch {
     throw new HttpError(401, 'Authentication required');
   }

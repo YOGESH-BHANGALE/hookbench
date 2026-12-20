@@ -194,18 +194,21 @@ function OrderedEvents({ scenario, errorAt, exactError, onChange, onEventChange 
                 {place + 1}. Event {number}{' '}
                 <span className="muted">{events[number - 1]?.eventType}</span>
               </span>
-              <MoveButton
-                text="Move up"
-                about={`event ${number}`}
-                atEnd={place === 0}
-                onClick={() => move(place, -1)}
-              />
-              <MoveButton
-                text="Move down"
-                about={`event ${number}`}
-                atEnd={place === sequenceOrder.length - 1}
-                onClick={() => move(place, 1)}
-              />
+              {/* Together, so that a narrow screen does not separate them. */}
+              <span className="row">
+                <MoveButton
+                  text="Move up"
+                  about={`event ${number}`}
+                  atEnd={place === 0}
+                  onClick={() => move(place, -1)}
+                />
+                <MoveButton
+                  text="Move down"
+                  about={`event ${number}`}
+                  atEnd={place === sequenceOrder.length - 1}
+                  onClick={() => move(place, 1)}
+                />
+              </span>
             </li>
           ))}
         </ol>

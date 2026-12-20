@@ -10,7 +10,7 @@ import {
 } from 'react-router';
 import { AuthProvider, useAuth } from './auth/AuthProvider.jsx';
 import { Layout, ProjectLayout } from './components/Layout.jsx';
-import { Empty, ErrorNotice } from './components/ui.jsx';
+import { ErrorNotice } from './components/ui.jsx';
 import { Dashboard } from './pages/Dashboard.jsx';
 import { EndpointDetail } from './pages/EndpointDetail.jsx';
 import { EndpointEditor } from './pages/EndpointEditor.jsx';
@@ -49,9 +49,13 @@ function OnlyLoggedOut() {
 
 function NotFound() {
   return (
-    <Empty title="Page not found" action={<Link to="/">Go to the dashboard</Link>}>
-      The address may be wrong, or the page no longer exists.
-    </Empty>
+    <>
+      <div className="page-header">
+        <h1>Page not found</h1>
+      </div>
+      <p>The address may be wrong, or the page no longer exists.</p>
+      <Link to="/">Go to the dashboard</Link>
+    </>
   );
 }
 
