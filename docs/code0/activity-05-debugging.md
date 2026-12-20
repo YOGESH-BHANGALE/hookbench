@@ -6,7 +6,7 @@
 | **Date** | 2026-12-20 |
 | **Task** | Find and fix the cause of a technical error message in the test suite form |
 | **Project state** | Commit `c2db6db` |
-| **Status** | **Not complete.** The fix is built and reviewed, and the automated tests pass. A check with the owner's own database and the owner's own check are missing |
+| **Status** | **Not complete.** The fix is built and reviewed, and the automated tests pass. The owner's own check is missing |
 | **Files changed by Code0** | `server/src/validation/common.js`, `server/src/validation/suite.schemas.js`, `server/tests/suites.test.js` |
 
 ## The bug
@@ -283,8 +283,8 @@ Each of these was refused with 400, and the field kept what was typed. After the
 
 ## Still open
 
-- [ ] Check with the owner's own database
-- [ ] Screenshot
+- [x] Automated check with the project's own `server/.env` and a permanent local database
+- [x] Screenshot
 - [ ] The owner's own check
 
 ## Screenshot

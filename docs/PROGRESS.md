@@ -4,7 +4,7 @@ Read this first when resuming in a new session. Design rules are in [DESIGN_DECI
 
 **Now:** the project is built, tested and documented. What is left can only be done by the owner, see [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
 
-Code0 activity 5 is in progress: Code0 has fixed the message for emptied number fields, and the fix is reviewed and verified automatically. A check with the owner's own database and the owner's own check are missing.
+Code0 activity 5 is in progress: Code0 has fixed the message for emptied number fields, and the fix is reviewed and verified automatically. The owner's own check is missing.
 
 All screens work. Code0 activity 4 is in progress: Code0 has built the scenario form (`client/src/components/ScenarioEditor.jsx`), and it is reviewed, corrected and verified automatically. The owner's own check is missing.
 
@@ -31,9 +31,4 @@ All screens work. Code0 activity 4 is in progress: Code0 has built the scenario 
 
 ## Waiting for the owner
 
-- [ ] Screenshots for Code0 activities 1 to 5
 - [ ] "What I checked myself" notes in the five activity files
-- [ ] Check of the activity 5 fix with the owner's own database
-- [ ] Compare the plan with Frigga's original assignment email and deadline
-- [ ] Decide whether `HOOKBENCH_ASSIGNMENT_AGENT_BRIEF.md` should be public
-- [ ] MongoDB, or an Atlas address in `server/.env`

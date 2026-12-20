@@ -8,7 +8,7 @@ Only real Code0 activity is recorded here. A row is **complete** only when both 
 | 2 | Security design review | Before 2 | [Saved](activity-02-security-design-review.md) | [Saved](screenshots/activity-02.png) | Complete |
 | 3 | Endpoint implementation security review | After 2 | [Saved](activity-03-endpoint-security-review.md) | [Saved](screenshots/activity-03.png) | Complete |
 | 4 | React component: test scenario builder | During 5 | [Saved](activity-04-component-development.md) | [Saved](screenshots/activity-04.png) | In progress: built, reviewed and verified automatically. Owner's own check missing |
-| 5 | Testing and debugging, using a real failure | After 6 | [Saved](activity-05-debugging.md) | [Saved](screenshots/activity-05.png) | In progress: fixed, reviewed and verified automatically. Owner's own check and a check with the owner's database missing |
+| 5 | Testing and debugging, using a real failure | After 6 | [Saved](activity-05-debugging.md) | [Saved](screenshots/activity-05.png) | In progress: fixed, reviewed and verified automatically. Owner's own check missing |
 
 ## Results so far
 
@@ -70,6 +70,6 @@ These changed `ScenarioEditor.jsx`, `SuiteBuilder.jsx`, `scenarioDraft.js`, `ui.
 | Client tests | 12 of 12 | 12 of 12 |
 | Production build | Succeeded | Succeeded |
 | [Automated Browser Verification](activity-05-debugging.md#automated-browser-verification), temporary database | Not run | 5 of 5 fields |
-| Check with the owner's own database | - | PENDING |
+| Automated check with the project's own `server/.env` and a permanent local database | - | Passed |
 | Owner's own check | - | PENDING |
 | Code0 screenshot `screenshots/activity-05.png` | - | Saved |

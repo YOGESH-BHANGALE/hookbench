@@ -294,6 +294,6 @@ All screenshots are in [docs/code0/screenshots](docs/code0/screenshots/).
 - A passed duplicate scenario shows that the receiver answered as expected, not that it processed the event only once. Use a check on the answer if your receiver reports duplicates.
 - Payloads are stored as written. Values shorter than 6 characters aren't hidden in reports.
 - There is no way to replace the encryption key without entering all secrets again.
-- Not tested: MongoDB Atlas and browsers other than Microsoft Edge.
+- Tested with a local MongoDB, in Microsoft Edge and Google Chrome. MongoDB Atlas and other browsers were not tested.
 
 **Possible next steps:** a separate worker process, shared rate limits, signature schemes of well-known providers, scheduled runs, component tests.

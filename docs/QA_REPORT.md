@@ -68,21 +68,25 @@ Code0 planned and implemented the fix: the rules now say what to enter, such as 
 | Client tests | 12 of 12 passed |
 | Production build | Succeeded |
 | Automated check in a real browser (Edge), temporary database | 5 of 5 fields passed |
-| Check with the owner's own database | PENDING |
+| Automated check with the project's own `server/.env` and a permanent local database | Passed, see the final check below |
 
 The results at the top of this report are from before this fix.
 
 ## Final check before submission
 
-Done on 2026-12-20 with a new clone of the public repository and with the project's own `server/.env`. MongoDB was a temporary local server, because none is installed on the development computer.
+Done on 2026-12-20 with a new clone of the public repository and with the project's own `server/.env`. The first checks used a temporary MongoDB, the last one a local MongoDB with a permanent data folder.
 
-**One more problem was found and fixed (`51ccbb6`).** For a moment after a run had finished, its report said "Cancelled" and counted 0 results, until the last results were loaded. The stored data was always correct.
+**Two more problems were found and fixed.**
+
+1. (`51ccbb6`) For a moment after a run had finished, its report said "Cancelled" and counted 0 results, until the last results were loaded. The stored data was always correct.
+2. (`ee2d5ce`) Chrome filled a saved login from another local project into the URL and the signing secret of the endpoint form. It only happens in a browser with saved passwords, so the earlier checks with an empty profile couldn't show it.
 
 | Check | Result |
 |---|---|
 | New clone: install, tests, build, start | Passed. 217 server and 12 client tests |
 | Run report with delayed results | 2 of 4 checks failed before the fix, 4 of 4 passed afterwards |
 | Complete flow in a browser (Edge), from registration to the dashboard, with a server restart | 23 of 23 passed |
+| Complete flow in Chrome with the project's `server/.env` and the permanent local database | Passed, also after restarting the database and the server |
 | Stored data and server log | No secret, password or URL path in plain text |
 | Links and images in the documents | 55 links and 17 images work |
 | All commits | No `.env` file, key or token |
