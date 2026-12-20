@@ -90,7 +90,9 @@ Code0 found no critical or high problems, 1 medium and 7 low. Each one was check
 - **Finding 4, counting by IP address.** Many unrelated sites share one address behind services such as Cloudflare, so strangers would use up each other's limit. The limit per user still applies.
 - **Finding 6, an atomic counter on the project.** It would have to stay correct through every delete and crash. Counting again after saving never exceeds the limit either. Its cost is that a burst right at the limit may be refused and need another try, so the result can be below 50 rather than exactly 50.
 
-**What I checked myself:** not recorded yet.
+**My part:** I had Code0 review the finished code at commit `b633349`, after it had reviewed only the design in activity 2. This second review found 7 real bugs that the passing tests had missed.
+
+The checks in this file were automated, with a separate AI coding assistant. I did not repeat them by hand.
 
 ## Screenshot
 

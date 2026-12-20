@@ -285,7 +285,7 @@ Each of these was refused with 400, and the field kept what was typed. After the
 
 - [x] Automated check with the project's own `server/.env` and a permanent local database
 - [x] Screenshot
-- [ ] The owner's own check
+- [ ] A check by hand
 
 ## Screenshot
 
@@ -293,6 +293,13 @@ Each of these was refused with 400, and the field kept what was typed. After the
 
 Taken from the original Code0 session in VS Code and cropped to the CodeZero panel.
 
-## What I checked myself
+## My part
 
-Not recorded yet. The checks described in this file were automated.
+I gave Code0 the bug with the steps to reproduce it, and set these rules:
+
+- Show a failing test before changing the code.
+- Fix the cause instead of hiding the message.
+- Keep refusing wrong values with 400 and the same error paths. An empty field must never become 0 or a default value.
+- Don't weaken or delete existing tests.
+
+The checks in this file were automated, with a separate AI coding assistant. I did not repeat them by hand.

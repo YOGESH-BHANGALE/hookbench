@@ -258,6 +258,15 @@ These pictures show HookBench, not Code0. They do not replace the Code0 screensh
 
 Taken from the original Code0 session in VS Code and cropped to the CodeZero panel.
 
-## What I checked myself
+## My part
 
-Not recorded yet. The checks described in this file were automated.
+I approved Code0's plan before it wrote any code, and added four cases:
+
+1. While the number of deliveries is empty or invalid, the form must not create a wrong number of status ranges.
+2. A status range must stay with its position when events are added, removed or moved.
+3. If removing an event leaves an invalid order, the server's message must appear beside the sending order.
+4. The number of attempts must be sent as a number, not as text.
+
+Afterwards I asked for the three problems that Code0 had named itself to be investigated. I also asked for Code0's work and the later corrections to be recorded separately.
+
+The checks in this file were automated, with a separate AI coding assistant. I did not repeat them by hand.

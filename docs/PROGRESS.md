@@ -31,4 +31,4 @@ All screens work. Code0 activity 4 is in progress: Code0 has built the scenario 
 
 ## Waiting for the owner
 
-- [ ] "What I checked myself" notes in the five activity files
+- [ ] A check of the application by hand

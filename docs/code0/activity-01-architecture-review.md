@@ -21,7 +21,15 @@
 
 **How it was checked:** the findings were compared with the brief and the code, and tested with scripts. The project owner made the final decisions.
 
-**What I checked myself:** not recorded yet.
+**My part:** I ran this review in Code0 and asked for every finding to be verified independently instead of accepted. Then I made the final decisions:
+
+- A timeout counts as failed, because the receiver didn't answer in time. A failed DNS lookup is inconclusive, because it says nothing about the receiver.
+- Only queued runs can be cancelled.
+- Running a scenario again creates a new, linked run. The original report never changes.
+- If the first attempt already succeeds, a retry scenario is inconclusive, because no retry was tested.
+- Signature formats of single providers, such as Stripe, stay out of the first version.
+
+The checks in this file were automated, with a separate AI coding assistant. I did not repeat them by hand.
 
 ## Screenshot
 

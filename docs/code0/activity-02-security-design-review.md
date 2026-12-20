@@ -33,7 +33,15 @@
 
 **How it was checked:** the claims were tested with scripts. That included reproducing the credential race on the Phase 1 model, and the `undici` 7 behaviour that the reviewer could not test. The project owner made the final decisions.
 
-**What I checked myself:** not recorded yet.
+**My part:** I ran this review in Code0 before any endpoint code was written, and approved the security decisions that came out of it. The most important ones:
+
+- Changing a URL removes the stored secret and header values, and needs a new confirmation.
+- An outdated change to an endpoint is refused with 409.
+- The complete URL is encrypted, because its path or query can contain a token.
+- If a secret can't be decrypted, nothing is sent.
+- Secrets are removed before a text is shortened, so no part of one is left at the cut.
+
+The checks in this file were automated, with a separate AI coding assistant. I did not repeat them by hand.
 
 ## Screenshot
 

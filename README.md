@@ -284,7 +284,13 @@ All screenshots are in [docs/code0/screenshots](docs/code0/screenshots/).
 
 ![Code0 reports its findings in the endpoint code](docs/code0/screenshots/activity-03.png)
 
-**Still open:** a manual check by the owner isn't recorded. All checks above were automated. The current state is in the [activity log](docs/code0/ACTIVITY_LOG.md).
+**My part:** I ran the five activities and made the final decisions. Three examples:
+
+- **What a result means:** a timeout is a failure of the receiver, but a failed DNS lookup is inconclusive. A retry scenario that never needed a retry is inconclusive too.
+- **Reports can be trusted:** running a scenario again creates a new, linked run and never changes the old report.
+- **Cases for the scenario form:** I approved Code0's plan only together with four more cases, such as an empty number of deliveries.
+
+The checks in the table were automated. I did not repeat them by hand. Each activity file describes my part, and the [activity log](docs/code0/ACTIVITY_LOG.md) has the details.
 
 ## Known limitations
 
