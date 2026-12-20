@@ -6,7 +6,7 @@
 | **Date** | 2026-12-20 |
 | **Task** | Find and fix the cause of a technical error message in the test suite form |
 | **Project state** | Commit `c2db6db` |
-| **Status** | **Not complete.** The fix is built and reviewed, and the automated tests pass. The screenshot, a check with the owner's own database, and the owner's own check are missing |
+| **Status** | **Not complete.** The fix is built and reviewed, and the automated tests pass. A check with the owner's own database and the owner's own check are missing |
 | **Files changed by Code0** | `server/src/validation/common.js`, `server/src/validation/suite.schemas.js`, `server/tests/suites.test.js` |
 
 ## The bug
@@ -20,40 +20,86 @@ The API correctly answered 400, but the form showed "Invalid input: expected num
 
 ## Exact prompt
 
-The prompt prepared for this activity:
+Copied from the Code0 session.
 
-> Work on commit c2db6db. Debug a real bug in the test suite form.
+> Work on commit `c2db6db`. Debug a real bug in the HookBench test suite form.
 >
-> Steps to reproduce:
-> 1. Open a project that has an endpoint and create a new test suite.
+> ## Bug reproduction
+>
+> 1. Open a project that has a webhook endpoint and create a new test suite.
 > 2. Add a "Duplicate delivery" scenario.
-> 3. Empty the field "Number of deliveries" and save the suite.
+> 3. Empty the field "Number of deliveries".
+> 4. Save the suite.
 >
-> Actual result: the API answers 400 and the form shows this below the field:
+> Actual result: The API returns 400 and the form displays this technical message below the field:
+>
 > "Invalid input: expected number, received string"
-> Expected result: a message that tells a user what to enter.
 >
-> Other number fields in the scenario form may have the same problem. Check the
-> emptied, too small, too large and decimal value for each of them.
+> Expected result: The user should see a clear, friendly validation message explaining what value is required.
 >
-> Please work in this order:
-> 1. Reproduce the bug and explain the root cause. Trace the value from the input
->    field through the request to the validation and back to the form.
-> 2. Write a regression test that fails because of this bug. Run it and show the
->    failing output before you change any other code.
-> 3. Make the smallest fix. Explain why you chose that place and which other
->    place you considered.
-> 4. Run the new test again, then all tests (npm test) and npm run build. Show
->    the real results.
+> Other number fields in the scenario form may have the same problem. Check empty, too small, too large and decimal values for each relevant number field.
 >
-> Rules: the API must keep refusing invalid values with status 400 and the same
-> error paths. An empty scenario timeout must still mean "use the endpoint's
-> timeout". An emptied field must not silently become 0 or a default value. No new
-> dependencies. Do not weaken or delete existing tests. Do not read or change .env
-> files. Do not commit.
+> ## Implementation instructions
 >
-> Finally, list the changed files, what you are unsure about, and what you did
-> not test.
+> Follow this exact order:
+>
+> ### 1. Reproduce and investigate
+> - Reproduce the original bug.
+> - Trace the value from the React input through the request, Zod validation and back to the form.
+> - Explain the actual root cause.
+>
+> ### 2. Write a regression test
+> - Create a test that reproduces the original bug.
+> - Run it before modifying the implementation.
+> - Show the actual failing test output.
+> - Do not proceed until the failure is verified.
+>
+> ### 3. Implement the smallest correct fix
+> - Fix the root cause rather than hiding the error message.
+> - Explain why you chose that location.
+> - Mention any alternative implementation you considered.
+> - Check other relevant number fields for similar problems.
+>
+> ### 4. Verify the fix
+> Run the regression test again.
+>
+> Then run:
+>
+> `npm test`
+>
+> `npm run build`
+>
+> Show the actual results of every command.
+>
+> ## Mandatory constraints
+>
+> 1. The API must continue rejecting invalid values with HTTP 400 and the same error paths.
+> 2. An empty scenario timeout must continue to mean "use the endpoint's timeout".
+> 3. An empty number field must never silently become 0 or a default value.
+> 4. Do not weaken or delete existing tests.
+> 5. Do not add new dependencies.
+> 6. Do not read or modify `.env` files.
+> 7. Modify only files necessary to fix this issue.
+> 8. Do not commit or push anything.
+> 9. Do not fabricate test results.
+>
+> ## Final report
+>
+> Provide:
+>
+> - Original bug and root cause.
+> - Regression test before the fix, including actual failing output.
+> - Files modified.
+> - Exact implementation changes.
+> - Other number fields checked.
+> - Actual test results after the fix.
+> - Production build result.
+> - Remaining limitations or uncertainties.
+> - What was not tested.
+>
+> Finally, explain the fix in beginner-friendly language so I can understand and explain it during my Frigga Cloud interview.
+>
+> This is a genuine CodeZero development activity. Keep the actual implementation and evidence available for independent review.
 
 ## Code0's answer
 
@@ -243,8 +289,10 @@ Each of these was refused with 400, and the field kept what was typed. After the
 
 ## Screenshot
 
-**PENDING.** To be captured by hand from the Code0 session and saved as `docs/code0/screenshots/activity-05.png`. Remove any personal data first.
+![Code0 reports the new messages and the test results after the fix](screenshots/activity-05.png)
+
+Taken from the original Code0 session in VS Code and cropped to the CodeZero panel.
 
 ## What I checked myself
 
-PENDING. To be written by the project owner.
+Not recorded yet. The checks described in this file were automated.

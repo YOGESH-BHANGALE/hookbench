@@ -253,7 +253,7 @@ There are 217 server tests and 12 client tests. They need no settings and no ins
 | Secrets | Receivers that send secrets back in many encodings. None may appear in a report or a log |
 | Suite builder | Draft logic and the place of error messages |
 
-React components have no automated tests in the repository. They were checked with browser scripts and by the results in [docs/QA_REPORT.md](docs/QA_REPORT.md). A GitHub Actions file is included, but it hasn't run yet.
+React components have no automated tests in the repository. They were checked with browser scripts and by the results in [docs/QA_REPORT.md](docs/QA_REPORT.md). GitHub Actions runs the tests and the build on every push to `main`.
 
 ## Security
 
@@ -278,7 +278,11 @@ Frigga Code0 was used for five activities. Each file contains the exact prompt, 
 
 The rest of the code was written with a separate AI coding assistant. The commits name it.
 
-**Still open:** the Code0 screenshots and the owner's own notes for each activity. The current state is in the [activity log](docs/code0/ACTIVITY_LOG.md).
+All screenshots are in [docs/code0/screenshots](docs/code0/screenshots/).
+
+![Code0 reports its findings in the endpoint code](docs/code0/screenshots/activity-03.png)
+
+**Still open:** a manual check by the owner isn't recorded. All checks above were automated. The current state is in the [activity log](docs/code0/ACTIVITY_LOG.md).
 
 ## Known limitations
 

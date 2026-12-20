@@ -870,7 +870,7 @@ All open questions are settled, including those raised by revision 5.
 | Small, functional MERN application for a practical problem (L11) | MongoDB, Express, React, Node | Done |
 | Implementation and maintainability (L11) | Routes, controllers, services and models kept separate | Done |
 | Testing (L11, section 10) | Required tests listed in every decision here | Done, see [QA_REPORT.md](QA_REPORT.md) |
-| Genuine Code0 use, 15% of the assessment, 3 to 5 activities with screenshots (L712, L784) | `docs/code0/` | 5 activities recorded, screenshots missing |
+| Genuine Code0 use, 15% of the assessment, 3 to 5 activities with screenshots (L712, L784) | `docs/code0/` | 5 activities recorded with screenshots |
 | Documentation, README (L11, section 13) | Phase 7 | Done |
 | Independent understanding (L11, section 15) | This document explains each decision | Owner to prepare |
 | Public GitHub repository, no secrets committed (L777-778) | `.env` is ignored; only fake test values are committed | Not published |

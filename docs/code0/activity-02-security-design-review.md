@@ -33,11 +33,13 @@
 
 **How it was checked:** the claims were tested with scripts. That included reproducing the credential race on the Phase 1 model, and the `undici` 7 behaviour that the reviewer could not test. The project owner made the final decisions.
 
-**What I checked myself:** _to be written by the project owner._
+**What I checked myself:** not recorded yet.
 
 ## Screenshot
 
-**PENDING.** To be captured by hand from the Code0 session and saved as `docs/code0/screenshots/activity-02.png`. Remove any personal data first.
+![Code0 reports four gaps in the endpoint design](screenshots/activity-02.png)
+
+Taken from the original Code0 session in VS Code and cropped to the CodeZero panel.
 
 ## Original output
 

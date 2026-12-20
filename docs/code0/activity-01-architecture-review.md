@@ -21,11 +21,13 @@
 
 **How it was checked:** the findings were compared with the brief and the code, and tested with scripts. The project owner made the final decisions.
 
-**What I checked myself:** _to be written by the project owner._
+**What I checked myself:** not recorded yet.
 
 ## Screenshot
 
-**PENDING.** To be captured by hand from the Code0 session and saved as `docs/code0/screenshots/activity-01.png`. Remove any personal data first.
+![Code0 reports its analysis of the architecture](screenshots/activity-01.png)
+
+Taken from the original Code0 session in VS Code and cropped to the CodeZero panel.
 
 ## Original output
 

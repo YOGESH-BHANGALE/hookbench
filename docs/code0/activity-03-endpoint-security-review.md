@@ -90,11 +90,13 @@ Code0 found no critical or high problems, 1 medium and 7 low. Each one was check
 - **Finding 4, counting by IP address.** Many unrelated sites share one address behind services such as Cloudflare, so strangers would use up each other's limit. The limit per user still applies.
 - **Finding 6, an atomic counter on the project.** It would have to stay correct through every delete and crash. Counting again after saving never exceeds the limit either. Its cost is that a burst right at the limit may be refused and need another try, so the result can be below 50 rather than exactly 50.
 
-**What I checked myself:** _to be written by the project owner._
+**What I checked myself:** not recorded yet.
 
 ## Screenshot
 
-**PENDING.** To be captured by hand from the Code0 session and saved as `docs/code0/screenshots/activity-03.png`. Remove any personal data first.
+![Code0 reports 8 findings in the endpoint code](screenshots/activity-03.png)
+
+Taken from the original Code0 session in VS Code and cropped to the CodeZero panel.
 
 ## Original output
 

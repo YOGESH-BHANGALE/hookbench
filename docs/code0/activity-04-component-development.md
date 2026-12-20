@@ -6,34 +6,51 @@
 | **Date** | 2026-12-20 |
 | **Task** | Complete the React component `client/src/components/ScenarioEditor.jsx` |
 | **Project state** | Commit `5cdbb73` |
-| **Status** | **Not complete.** The component is built, reviewed and verified automatically. The owner's own check and the screenshot are missing |
+| **Status** | **Not complete.** The component is built, reviewed and verified automatically. The owner's own check is missing |
 | **Files changed by Code0** | `client/src/components/ScenarioEditor.jsx`, from 49 to 566 lines |
 
 ## Exact prompt
 
-> Work on commit 5cdbb73. Complete the React component in
-> client/src/components/ScenarioEditor.jsx. It is the form for one webhook test
-> scenario and currently edits only the name, event type and payload.
+Copied from the Code0 session.
+
+> Work on commit 5cdbb73.
 >
-> Read first: client/src/scenarioDraft.js, client/src/pages/SuiteBuilder.jsx,
-> client/src/components/ui.jsx and server/src/validation/suite.schemas.js.
+> Complete the React component in:
+> client/src/components/ScenarioEditor.jsx
+>
+> It is the form for one webhook test scenario and currently edits only the name, event type and payload.
+>
+> Read first:
+> - client/src/scenarioDraft.js
+> - client/src/pages/SuiteBuilder.jsx
+> - client/src/components/ui.jsx
+> - server/src/validation/suite.schemas.js
 >
 > Add:
-> 1. Timeout in ms (empty = use the endpoint's timeout).
-> 2. Expected status ranges: none (endpoint's range), one, or one per delivery
->    for duplicate and out_of_order. Exactly one for signature and retry types.
-> 3. Response checks: max_latency, header_equals, json_path_equals (max 10).
-> 4. duplicate: number of deliveries. retry: attempts and delays.
->    timeout: expected outcome, hiding status and checks when a timeout is expected.
->    out_of_order: add/remove events (2 to 5) and change the sending order.
 >
-> Rules: change only ScenarioEditor.jsx. Keep the props { scenario, errors, onChange }
-> and keep the component free of its own copy of the scenario. Use the helpers in
-> scenarioDraft.js and the components in ui.jsx. Show server errors next to their
-> fields. Every control needs a label and must work with the keyboard. An emptied
-> number field must stay '' and not become 0 or NaN. No new dependencies. Do not commit.
+> 1. Timeout in milliseconds (empty means use the endpoint's timeout).
+> 2. Expected status ranges: none (endpoint's range), one, or one per delivery for duplicate and out_of_order. Exactly one for signature and retry types.
+> 3. Response checks: max_latency, header_equals, json_path_equals (maximum 10).
+> 4. Duplicate: number of deliveries.
+> 5. Retry: attempts and delays.
+> 6. Timeout: expected outcome, hiding status and checks when timeout is expected.
+> 7. Out-of-order: add/remove events (2–5) and change their sending order.
 >
-> Finally, list what you changed, what you are unsure about, and how to test it.
+> Rules:
+> - Change only ScenarioEditor.jsx.
+> - Preserve props { scenario, errors, onChange }.
+> - Keep the component free of its own copy of the scenario.
+> - Use scenarioDraft.js helpers and ui.jsx components.
+> - Display server errors beside their respective fields.
+> - Every control must have a label and keyboard accessibility.
+> - Empty number fields must remain '' and must never become 0 or NaN.
+> - No new dependencies.
+> - Do not commit.
+>
+> Finally, explain:
+> - What you changed.
+> - What you are unsure about.
+> - How to test the component.
 
 ## Code0's answer to the prompt
 
@@ -237,8 +254,10 @@ These pictures show HookBench, not Code0. They do not replace the Code0 screensh
 
 ## Screenshot
 
-**PENDING.** To be captured by hand from the Code0 session and saved as `docs/code0/screenshots/activity-04.png`. Remove any personal data first.
+![Code0 reports its checks of the scenario form and what it is unsure about](screenshots/activity-04.png)
+
+Taken from the original Code0 session in VS Code and cropped to the CodeZero panel.
 
 ## What I checked myself
 
-PENDING. To be written by the project owner.
+Not recorded yet. The checks described in this file were automated.
