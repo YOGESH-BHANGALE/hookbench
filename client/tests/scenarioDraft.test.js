@@ -4,6 +4,7 @@ import { createSuiteBody } from '../../server/src/validation/suite.schemas.js';
 import { SCENARIO_TYPES } from '../src/format.js';
 import {
   addEvent,
+  currentErrors,
   errorsOfScenario,
   fromApi,
   moveItem,
@@ -86,5 +87,65 @@ describe('scenario drafts', () => {
     };
     assert.deepEqual(errorsOfScenario(error, 1), [{ path: 'name', message: 'a' }]);
     assert.deepEqual(errorsOfScenario(null, 1), []);
+  });
+
+  it('save one range per delivery, also when the form still holds more', () => {
+    const expectedStatuses = [201, 202, 203].map((min) => ({ min, max: 299 }));
+    const draft = { ...newScenario('duplicate'), duplicateCount: 2, expectedStatuses };
+    assert.deepEqual(parse(draft)[0].expectedStatuses, expectedStatuses.slice(0, 2));
+    const one = { ...draft, expectedStatuses: expectedStatuses.slice(0, 1) };
+    assert.equal(parse(one)[0].expectedStatuses.length, 1);
+    const ordered = { ...newScenario('out_of_order'), expectedStatuses };
+    assert.throws(() => parse(ordered), /2 ranges/);
+  });
+});
+
+describe('error messages after a failed save', () => {
+  const errorAt = (...paths) => ({
+    details: paths.map((path) => ({ path: `scenarios.${path}`, message: path })),
+  });
+  const pathsOf = (...args) => currentErrors(...args).map(({ path }) => path);
+
+  it('stay with their scenario when it is moved, and go when it is removed', () => {
+    const wrong = { ...newScenario('valid'), name: '' };
+    const other = { ...newScenario('valid'), name: '' };
+    const saved = [wrong, other];
+    const error = errorAt('0.name');
+    assert.deepEqual(pathsOf(error, saved, wrong), ['name']);
+    assert.deepEqual(pathsOf(error, saved, other), []);
+    // A scenario that was added after saving was never checked.
+    assert.deepEqual(pathsOf(error, saved, newScenario('valid')), []);
+    assert.deepEqual(currentErrors(null, [], wrong), []);
+  });
+
+  it('disappear when their value changes, but not when another field does', () => {
+    const draft = { ...newScenario('valid'), name: '', timeoutMs: 5 };
+    const error = errorAt('0.name', '0.timeoutMs');
+    assert.deepEqual(pathsOf(error, [draft], { ...draft, name: 'New' }), ['timeoutMs']);
+  });
+
+  it('do not move to another row when a row is removed', () => {
+    const emptyLatency = { type: 'max_latency', path: '', expected: '' };
+    const emptyHeader = { type: 'header_equals', path: '', expected: '' };
+    const draft = { ...newScenario('valid'), assertions: [emptyLatency, emptyHeader] };
+    const error = errorAt('0.assertions.0.expected');
+    assert.deepEqual(pathsOf(error, [draft], draft), ['assertions.0.expected']);
+    // The next check has the same empty value, but is of another type.
+    assert.deepEqual(pathsOf(error, [draft], { ...draft, assertions: [emptyHeader] }), []);
+    assert.deepEqual(pathsOf(error, [draft], { ...draft, assertions: [] }), []);
+
+    const ordered = newScenario('out_of_order');
+    ordered.events[0] = { eventType: 'a b', payloadJson: '{}' };
+    const eventError = errorAt('0.events.0.eventType');
+    assert.equal(pathsOf(eventError, [ordered], ordered).length, 1);
+    assert.deepEqual(pathsOf(eventError, [ordered], removeEvent(addEvent(ordered), 0)), []);
+  });
+
+  it('about a whole list disappear when the list changes', () => {
+    const draft = { ...addEvent(newScenario('out_of_order')), sequenceOrder: [1, 2, 3] };
+    const error = errorAt('0.sequenceOrder');
+    assert.equal(pathsOf(error, [draft], draft).length, 1);
+    const moved = { ...draft, sequenceOrder: [2, 1, 3] };
+    assert.deepEqual(pathsOf(error, [draft], moved), []);
   });
 });

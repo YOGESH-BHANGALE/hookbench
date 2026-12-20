@@ -19,7 +19,7 @@
 - Four findings covered gaps that the separate design review had missed: the connection test, serving the built client, settings in CI, and provider signatures.
 - The full comparison, with reasons for each disagreement, is in [DESIGN_DECISIONS.md](../DESIGN_DECISIONS.md#codezero-comparison).
 
-**How it was checked:** the comparison and its test scripts were done with Claude Code. The project owner made the final decisions.
+**How it was checked:** the findings were compared with the brief and the code, and tested with scripts. The project owner made the final decisions.
 
 **What I checked myself:** _to be written by the project owner._
 

@@ -69,7 +69,7 @@
 
 ## Outcome
 
-Code0 found no critical or high problems, 1 medium and 7 low. Each one was checked in Claude Code before anything was changed. Seven were reproduced as bugs and fixed. The other was already a documented limitation.
+Code0 found no critical or high problems, 1 medium and 7 low. Each one was checked against the code before anything was changed. Seven were reproduced as bugs and fixed. The other was already a documented limitation.
 
 | # | Finding | Check | Result |
 |---|---|---|---|

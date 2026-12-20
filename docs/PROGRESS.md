@@ -2,7 +2,7 @@
 
 Read this first when resuming in a new session. Design rules are in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md), and Code0 evidence is in [code0/ACTIVITY_LOG.md](code0/ACTIVITY_LOG.md).
 
-**Now:** Phase 5. All screens work. Waiting for Code0 activity 4, which completes the scenario form (`client/src/components/ScenarioEditor.jsx`).
+**Now:** Phase 5. All screens work. Code0 activity 4 is in progress: Code0 has built the scenario form (`client/src/components/ScenarioEditor.jsx`), and it is reviewed, corrected and verified automatically. The owner's own check and the screenshot are missing.
 
 | Phase | Work | Status | Commit |
 |---|---|---|---|
@@ -12,8 +12,8 @@ Read this first when resuming in a new session. Design rules are in [DESIGN_DECI
 | - | **Code0 activity 3: endpoint security review** | Done, screenshot missing | `65ab66e` |
 | 3 | Test suites and scenarios (API) | Done | `749a385` |
 | 4 | Runs, worker, delivery, assertions, redaction, analytics API | Done | `aeeb990` |
-| 5 | All React screens | Done except the full scenario form | "feat: add React screens" |
-| - | **Code0 activity 4: scenario builder component** | Waiting for the owner | |
+| 5 | All React screens | Built. Waiting for the activity 4 evidence | `5cdbb73`, "feat: complete the scenario form" |
+| - | **Code0 activity 4: scenario builder component** | In progress: owner's check and screenshot missing | "feat: complete the scenario form" |
 | 6 | Full QA, security checks, production serving | Not started | |
 | - | **Code0 activity 5: a real bug or failing test** | During Phase 6 | |
 | 7 | README, diagrams, screenshots, submission checklist | Not started | |

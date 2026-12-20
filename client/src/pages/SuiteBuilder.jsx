@@ -18,13 +18,14 @@ import {
   errorFor,
   Field,
   Loaded,
+  MoveButton,
   Notice,
 } from '../components/ui.jsx';
 import { SCENARIO_TYPES, typeBesideName } from '../format.js';
 import { useAction } from '../hooks/useAction.js';
 import { useApi } from '../hooks/useApi.js';
 import { useTitle } from '../hooks/useTitle.js';
-import { errorsOfScenario, fromApi, moveItem, newScenario, toRequest } from '../scenarioDraft.js';
+import { currentErrors, fromApi, moveItem, newScenario, toRequest } from '../scenarioDraft.js';
 
 const MAX_SCENARIOS = 20;
 
@@ -94,22 +95,8 @@ function ScenarioCard({ scenario, index, count, errors, onChange, onMove, onRemo
           Enabled. Disabled scenarios are skipped when the suite runs.
         </Checkbox>
         <div className="row">
-          <button
-            type="button"
-            className="button button-small"
-            disabled={index === 0}
-            onClick={() => onMove(-1)}
-          >
-            Move up
-          </button>
-          <button
-            type="button"
-            className="button button-small"
-            disabled={index === count - 1}
-            onClick={() => onMove(1)}
-          >
-            Move down
-          </button>
+          <MoveButton text="Move up" atEnd={index === 0} onClick={() => onMove(-1)} />
+          <MoveButton text="Move down" atEnd={index === count - 1} onClick={() => onMove(1)} />
           <button type="button" className="button button-small button-danger" onClick={onRemove}>
             Remove scenario
           </button>
@@ -124,6 +111,8 @@ function SuiteForm({ initial, endpoints, base }) {
   const [suite, setSuite] = useState(initial);
   const [draft, setDraft] = useState(() => toDraft(initial));
   const [type, setType] = useState('valid');
+  // The scenarios that the error messages are about.
+  const [checked, setChecked] = useState([]);
   const leaving = useRef(false);
 
   const { scenarios } = draft;
@@ -135,6 +124,7 @@ function SuiteForm({ initial, endpoints, base }) {
   const endpoint = endpoints.find(({ id }) => id === draft.endpointId);
 
   const { busy, error, run } = useAction(async () => {
+    setChecked(draft.scenarios);
     const body = toBody(draft);
     if (isNew) {
       const { suite: created } = await api(`${base}/suites`, { method: 'POST', body });
@@ -219,7 +209,7 @@ function SuiteForm({ initial, endpoints, base }) {
             scenario={scenario}
             index={index}
             count={scenarios.length}
-            errors={errorsOfScenario(error, index)}
+            errors={currentErrors(error, checked, scenario)}
             onChange={(next) =>
               set({ scenarios: scenarios.map((item) => (item.key === next.key ? next : item)) })
             }

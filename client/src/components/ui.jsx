@@ -154,6 +154,22 @@ export function Checkbox({ checked, onChange, error, children }) {
   );
 }
 
+// Moves an item in a list. At the end of the list it does nothing, but it is not
+// "disabled": the browser would take the keyboard focus away from it.
+export function MoveButton({ text, about, atEnd, onClick }) {
+  return (
+    <button
+      type="button"
+      className="button button-small"
+      aria-label={about && `${text}: ${about}`}
+      aria-disabled={atEnd || undefined}
+      onClick={atEnd ? undefined : onClick}
+    >
+      {text}
+    </button>
+  );
+}
+
 // ---------- Confirmation
 
 // A button that asks before it does something that cannot be undone.

@@ -109,6 +109,12 @@ const EXTRA_FIELDS = {
 export function toRequest(draft) {
   const { id, name, type, enabled, timeoutMs, events, expectedStatuses, assertions } = draft;
   const hasResponse = draft.expectedOutcome !== 'timeout' || type !== 'timeout';
+  // The form keeps the ranges of deliveries that were just taken away, because
+  // the number passes through 2 while the user types 20.
+  const ranges =
+    type === 'duplicate' && expectedStatuses.length > 1
+      ? expectedStatuses.slice(0, draft.duplicateCount)
+      : expectedStatuses;
   return {
     ...(id && { id }),
     name,
@@ -116,7 +122,7 @@ export function toRequest(draft) {
     enabled,
     ...(timeoutMs !== '' && { timeoutMs }),
     events: events.map(({ eventType, payloadJson }) => ({ eventType, payloadJson })),
-    expectedStatuses: hasResponse ? expectedStatuses.map(({ min, max }) => ({ min, max })) : [],
+    expectedStatuses: hasResponse ? ranges.map(({ min, max }) => ({ min, max })) : [],
     assertions: hasResponse
       ? assertions.map((assertion) =>
           assertion.type === 'max_latency'
@@ -134,4 +140,22 @@ export function errorsOfScenario(error, index) {
   return (error?.details ?? [])
     .filter(({ path }) => path.startsWith(prefix))
     .map(({ path, message }) => ({ path: path.slice(prefix.length), message }));
+}
+
+const valueAt = (scenario, keys) => keys.reduce((value, key) => value?.[key], scenario);
+
+// The server names a field by its position when the suite was saved. Since then,
+// scenarios and rows may have been moved or removed. So a message is only shown
+// at the same scenario, and while the value it is about is still the same.
+export function currentErrors(error, savedScenarios, scenario) {
+  const index = savedScenarios.findIndex(({ key }) => key === scenario.key);
+  if (index === -1) return [];
+  const isSame = (keys) =>
+    JSON.stringify(valueAt(savedScenarios[index], keys)) ===
+    JSON.stringify(valueAt(scenario, keys));
+  return errorsOfScenario(error, index).filter(({ path }) => {
+    const keys = path.split('.');
+    // An empty value means something else in another type of check.
+    return isSame(keys) && isSame([...keys.slice(0, 2), 'type']);
+  });
 }

@@ -31,7 +31,7 @@
 - Code0 corrected its own earlier advice twice: how to stop the credential race, and when to ask for confirmation again.
 - The findings led to design revision 5. Each one, with the check made on it, is in [DESIGN_DECISIONS.md](../DESIGN_DECISIONS.md#28-security-review-findings).
 
-**How it was checked:** the claims were tested with scripts written in Claude Code. That included reproducing the credential race on the Phase 1 model, and the `undici` 7 behaviour that the reviewer could not test. The project owner made the final decisions.
+**How it was checked:** the claims were tested with scripts. That included reproducing the credential race on the Phase 1 model, and the `undici` 7 behaviour that the reviewer could not test. The project owner made the final decisions.
 
 **What I checked myself:** _to be written by the project owner._
 
