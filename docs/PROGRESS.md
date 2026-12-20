@@ -2,11 +2,9 @@
 
 Read this first when resuming in a new session. Design rules are in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md), and Code0 evidence is in [code0/ACTIVITY_LOG.md](code0/ACTIVITY_LOG.md).
 
-**Now:** the project is built, tested and documented. What is left can only be done by the owner, see [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
+**Now:** the project is built, tested and documented. All five Code0 activities are complete. Only the reply to the assignment email is left, see [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
 
-Code0 activity 5 is in progress: Code0 has fixed the message for emptied number fields, and the fix is reviewed and verified automatically. The owner's own check is missing.
-
-All screens work. Code0 activity 4 is in progress: Code0 has built the scenario form (`client/src/components/ScenarioEditor.jsx`), and it is reviewed, corrected and verified automatically. The owner's own check is missing.
+All checks were automated. The owner did not repeat them by hand.
 
 | Phase | Work | Status | Commit |
 |---|---|---|---|
@@ -17,9 +15,9 @@ All screens work. Code0 activity 4 is in progress: Code0 has built the scenario 
 | 3 | Test suites and scenarios (API) | Done | `a3ee681` |
 | 4 | Runs, worker, delivery, assertions, redaction, analytics API | Done | `b8df09d` |
 | 5 | All React screens | Built | `99525b0`, "feat: complete the scenario form" |
-| - | **Code0 activity 4: scenario builder component** | In progress: owner's check missing | "feat: complete the scenario form" |
+| - | **Code0 activity 4: scenario builder component** | Done, automated checks only | "feat: complete the scenario form" |
 | 6 | Full QA, security checks, production serving | Done | "fix: complete Phase 6 QA and security audit" |
-| - | **Code0 activity 5: a real bug or failing test** | In progress: fixed and verified automatically. Owner's check missing | "fix: show clear messages for number fields" |
+| - | **Code0 activity 5: a real bug or failing test** | Done, automated checks only | "fix: show clear messages for number fields" |
 | 7 | README, API reference, diagrams, screenshots, submission checklist | Done | "docs: add README, API reference and submission checklist" |
 
 ## Working rules
@@ -31,4 +29,4 @@ All screens work. Code0 activity 4 is in progress: Code0 has built the scenario 
 
 ## Waiting for the owner
 
-- [ ] A check of the application by hand
+- [ ] Reply to the assignment email

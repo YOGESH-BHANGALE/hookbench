@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-20
 **Tested:** commit `5885ca0` plus the Phase 6 changes listed below.
-**How:** all checks here are automated. They don't replace the owner's manual check, which is still open (see [code0/ACTIVITY_LOG.md](code0/ACTIVITY_LOG.md)).
+**How:** all checks here are automated. The owner did not repeat them by hand.
 
 ## Results
 
@@ -88,7 +88,7 @@ Done on 2026-12-20 with a new clone of the public repository and with the projec
 | Complete flow in a browser (Edge), from registration to the dashboard, with a server restart | 23 of 23 passed |
 | Complete flow in Chrome with the project's `server/.env` and the permanent local database | Passed, also after restarting the database and the server |
 | Stored data and server log | No secret, password or URL path in plain text |
-| Links and images in the documents | 55 links and 17 images work |
+| Links and images in the documents | All links and images work |
 | All commits | No `.env` file, key or token |
 
 ## Known limitations
@@ -101,6 +101,6 @@ Done on 2026-12-20 with a new clone of the public repository and with the projec
 - Very large or very precise JSON numbers lose digits when an assertion compares them.
 - One encryption key, with no way to replace it without entering all secrets again.
 - Over plain HTTP, browsers log a harmless notice about the `Cross-Origin-Opener-Policy` header. A public installation needs HTTPS.
-- Not tested: the GitHub Actions file, because the repository has no remote yet; MongoDB Atlas; browsers other than Edge; a normal shutdown signal, which Windows can't send to a process.
+- Not tested: MongoDB Atlas; browsers other than Edge and Chrome; a normal shutdown signal, which Windows can't send to a process.
 
 More background is in sections 28 and 29 of [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md).

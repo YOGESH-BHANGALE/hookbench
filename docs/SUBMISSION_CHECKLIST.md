@@ -19,7 +19,8 @@ Based on section 16 of the assignment brief. A box is ticked only if the point w
 - [x] Public GitHub repository with the complete history
 - [x] The GitHub Actions run succeeds
 
-## Open, only the owner can do these
+All checks were automated. The owner did not repeat them by hand.
 
-- [ ] Try the application by hand
+## Open, only the owner can do this
+
 - [ ] Reply to the assignment email with the repository link and a short summary

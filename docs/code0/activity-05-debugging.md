@@ -6,7 +6,7 @@
 | **Date** | 2026-12-20 |
 | **Task** | Find and fix the cause of a technical error message in the test suite form |
 | **Project state** | Commit `d725af8` |
-| **Status** | **Not complete.** The fix is built and reviewed, and the automated tests pass. The owner's own check is missing |
+| **Status** | **Complete.** The fix is built, reviewed and verified with automated checks only |
 | **Files changed by Code0** | `server/src/validation/common.js`, `server/src/validation/suite.schemas.js`, `server/tests/suites.test.js` |
 
 ## The bug
@@ -281,11 +281,15 @@ Run on 2026-12-20 by a script in Microsoft Edge 159, with the real screens, the 
 
 Each of these was refused with 400, and the field kept what was typed. After the empty number of deliveries was changed to 3, the suite could be saved. An empty timeout could still be saved. The maximum response time was not part of this script.
 
-## Still open
+## The bug's steps repeated in Chrome
 
-- [x] Automated check with the project's own `server/.env` and a permanent local database
-- [x] Screenshot
-- [ ] A check by hand
+Done on 2026-12-20 by a separate AI coding assistant that operated the browser, with the project's own `server/.env`, a permanent local database and the mock receiver. This was not manual testing by the project owner.
+
+| Step | Result |
+|---|---|
+| Add a duplicate scenario, empty "Number of deliveries" and save | Not saved. "Enter a whole number from 2 to 20" appears at the field |
+| Enter 3 and save | Saved |
+| Run the suite | Passed. 3 requests with the same event, each answered with status 200 |
 
 ## Screenshot
 

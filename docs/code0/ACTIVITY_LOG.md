@@ -7,8 +7,8 @@ Only real Code0 activity is recorded here. A row is **complete** only when both 
 | 1 | Architecture review | Before 1 | [Saved](activity-01-architecture-review.md) | [Saved](screenshots/activity-01.png) | Complete |
 | 2 | Security design review | Before 2 | [Saved](activity-02-security-design-review.md) | [Saved](screenshots/activity-02.png) | Complete |
 | 3 | Endpoint implementation security review | After 2 | [Saved](activity-03-endpoint-security-review.md) | [Saved](screenshots/activity-03.png) | Complete |
-| 4 | React component: test scenario builder | During 5 | [Saved](activity-04-component-development.md) | [Saved](screenshots/activity-04.png) | In progress: built, reviewed and verified automatically. Owner's own check missing |
-| 5 | Testing and debugging, using a real failure | After 6 | [Saved](activity-05-debugging.md) | [Saved](screenshots/activity-05.png) | In progress: fixed, reviewed and verified automatically. Owner's own check missing |
+| 4 | React component: test scenario builder | During 5 | [Saved](activity-04-component-development.md) | [Saved](screenshots/activity-04.png) | Complete. Built, reviewed and verified with automated checks only |
+| 5 | Testing and debugging, using a real failure | After 6 | [Saved](activity-05-debugging.md) | [Saved](screenshots/activity-05.png) | Complete. Fixed, reviewed and verified with automated checks only |
 
 ## Results so far
 
@@ -48,7 +48,7 @@ These changed `ScenarioEditor.jsx`, `SuiteBuilder.jsx`, `scenarioDraft.js`, `ui.
 | Server tests | Not run | 202 of 202 |
 | Automated Browser Verification, [six checks](activity-04-component-development.md#automated-browser-verification) | Not run | 6 of 6 |
 | Automated Browser Verification, [three checks with screenshots](activity-04-component-development.md#three-checks-repeated-with-screenshots) | Not run | 3 of 3 |
-| Owner's own browser check | PENDING | PENDING |
+| Check by hand by the owner | Not done | Not done |
 | Code0 screenshot `screenshots/activity-04.png` | Saved | - |
 
 ## Activity 5: who did what
@@ -71,7 +71,8 @@ These changed `ScenarioEditor.jsx`, `SuiteBuilder.jsx`, `scenarioDraft.js`, `ui.
 | Production build | Succeeded | Succeeded |
 | [Automated Browser Verification](activity-05-debugging.md#automated-browser-verification), temporary database | Not run | 5 of 5 fields |
 | Automated check with the project's own `server/.env` and a permanent local database | - | Passed |
-| Owner's own check | - | PENDING |
+| The bug's steps repeated in Chrome by a separate AI coding assistant | - | Passed: "Enter a whole number from 2 to 20", then 3 requests with 3 deliveries |
+| Check by hand by the owner | - | Not done |
 | Code0 screenshot `screenshots/activity-05.png` | - | Saved |
 
 ## Commit IDs in the original texts
