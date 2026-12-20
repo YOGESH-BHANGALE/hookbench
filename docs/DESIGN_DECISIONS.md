@@ -1,8 +1,8 @@
 # HookBench design decisions
 
-**Status:** revision 5, **approved** by the owner for Phases 2 to 7. Phase 1 was built from revision 4 (commit `ee5e88d`). Revision 5 adds the endpoint security review: sections 25 to 29 are new, and sections 3, 4, 5, 7, 8, 13, 14, 17, 22 and 23 changed. Progress is tracked in [PROGRESS.md](PROGRESS.md). Phase 6 added what its tests showed to sections 11, 18 and 26.
+**Status:** revision 5, **approved** by the owner for Phases 2 to 7. Phase 1 was built from revision 4 (commit `f69befa`). Revision 5 adds the endpoint security review: sections 25 to 29 are new, and sections 3, 4, 5, 7, 8, 13, 14, 17, 22 and 23 changed. Progress is tracked in [PROGRESS.md](PROGRESS.md). Phase 6 added what its tests showed to sections 11, 18 and 26.
 **Date:** 2026-12-20
-**Reviewed against:** `HOOKBENCH_ASSIGNMENT_AGENT_BRIEF.md` (cited as "brief L123") and the Phase 0 code at commit `b20f861`.
+**Reviewed against:** `HOOKBENCH_ASSIGNMENT_AGENT_BRIEF.md` (cited as "brief L123") and the Phase 0 code at commit `666cc1c`.
 
 ## How to read this
 
@@ -994,7 +994,7 @@ Nothing in the approved design conflicts with the brief's scope. It departs from
 
 ## 28. Security review findings
 
-**Source.** Frigga Code0 reviewed revision 4 and commit `ee5e88d`. Its Security Reviewer agent made an independent second pass. Both outputs were read in full from the owner's local session log. Each claim was then checked against the design, the code or a test.
+**Source.** Frigga Code0 reviewed revision 4 and commit `f69befa`. Its Security Reviewer agent made an independent second pass. Both outputs were read in full from the owner's local session log. Each claim was then checked against the design, the code or a test.
 
 **Result.** All 12 Security Reviewer findings are genuine. There are no false positives. The reviewer ran no code, so the claims it marked as unverified were tested here.
 

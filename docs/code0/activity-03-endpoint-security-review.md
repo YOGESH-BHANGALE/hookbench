@@ -6,7 +6,7 @@
 | **Started** | 2026-12-19T23:46:49.174Z (UTC), from the session log |
 | **Finished** | 2026-12-19T23:58:25.693Z (UTC) |
 | **Task** | Review the finished Phase 2 code, not the design |
-| **Project state** | Commit `b633349`, 105 tests passing |
+| **Project state** | Commit `5876080`, 105 tests passing |
 | **Files changed by Code0** | None |
 
 ## Exact prompt
@@ -90,7 +90,7 @@ Code0 found no critical or high problems, 1 medium and 7 low. Each one was check
 - **Finding 4, counting by IP address.** Many unrelated sites share one address behind services such as Cloudflare, so strangers would use up each other's limit. The limit per user still applies.
 - **Finding 6, an atomic counter on the project.** It would have to stay correct through every delete and crash. Counting again after saving never exceeds the limit either. Its cost is that a burst right at the limit may be refused and need another try, so the result can be below 50 rather than exactly 50.
 
-**My part:** I had Code0 review the finished code at commit `b633349`, after it had reviewed only the design in activity 2. This second review found 7 real bugs that the passing tests had missed.
+**My part:** I had Code0 review the finished code at commit `5876080`, after it had reviewed only the design in activity 2. This second review found 7 real bugs that the passing tests had missed.
 
 The checks in this file were automated, with a separate AI coding assistant. I did not repeat them by hand.
 

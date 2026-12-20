@@ -5,7 +5,7 @@
 | **Tool** | Frigga Code0 (CodeZero) |
 | **Date** | 2026-12-20 |
 | **Task** | Complete the React component `client/src/components/ScenarioEditor.jsx` |
-| **Project state** | Commit `5cdbb73` |
+| **Project state** | Commit `99525b0` |
 | **Status** | **Not complete.** The component is built, reviewed and verified automatically. The owner's own check is missing |
 | **Files changed by Code0** | `client/src/components/ScenarioEditor.jsx`, from 49 to 566 lines |
 
@@ -238,7 +238,7 @@ Seen in the pictures of check 6: at 375 px, "Move down" is on the line below "Mo
 
 ### Three checks repeated with screenshots
 
-Run on 2026-12-20 by a script in Microsoft Edge 159, through the screens of the running application, on commit `adba676`. This was also not manual testing by the project owner. The form was built by Code0 and corrected afterwards, so the results are about both together.
+Run on 2026-12-20 by a script in Microsoft Edge 159, through the screens of the running application, on commit `1b3b67d`. This was also not manual testing by the project owner. The form was built by Code0 and corrected afterwards, so the results are about both together.
 
 | # | Steps | Observed | Result | Screenshots |
 |---|---|---|---|---|

@@ -10,13 +10,13 @@ All screens work. Code0 activity 4 is in progress: Code0 has built the scenario 
 
 | Phase | Work | Status | Commit |
 |---|---|---|---|
-| 0 | Workspace, health endpoint, CI file | Done | `b20f861` |
-| 1 | Accounts, projects, validation, errors, models | Done | `ee5e88d` |
-| 2 | Endpoints, URL safety, encryption, connection test, mock receiver | Done | `b633349` |
-| - | **Code0 activity 3: endpoint security review** | Done | `65ab66e` |
-| 3 | Test suites and scenarios (API) | Done | `749a385` |
-| 4 | Runs, worker, delivery, assertions, redaction, analytics API | Done | `aeeb990` |
-| 5 | All React screens | Built | `5cdbb73`, "feat: complete the scenario form" |
+| 0 | Workspace, health endpoint, CI file | Done | `666cc1c` |
+| 1 | Accounts, projects, validation, errors, models | Done | `f69befa` |
+| 2 | Endpoints, URL safety, encryption, connection test, mock receiver | Done | `5876080` |
+| - | **Code0 activity 3: endpoint security review** | Done | `4720a53` |
+| 3 | Test suites and scenarios (API) | Done | `a3ee681` |
+| 4 | Runs, worker, delivery, assertions, redaction, analytics API | Done | `b8df09d` |
+| 5 | All React screens | Built | `99525b0`, "feat: complete the scenario form" |
 | - | **Code0 activity 4: scenario builder component** | In progress: owner's check missing | "feat: complete the scenario form" |
 | 6 | Full QA, security checks, production serving | Done | "fix: complete Phase 6 QA and security audit" |
 | - | **Code0 activity 5: a real bug or failing test** | In progress: fixed and verified automatically. Owner's check missing | "fix: show clear messages for number fields" |

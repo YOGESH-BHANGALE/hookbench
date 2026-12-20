@@ -14,7 +14,7 @@ Only real Code0 activity is recorded here. A row is **complete** only when both 
 
 | # | What Code0 found | What was rejected or changed | Result |
 |---|---|---|---|
-| 1 | 16 findings: 12 genuine, 4 needing clarification | `minimize: false` as a payload fix; the claim that IP pinning needs `undici`; an in-progress case status | Design revision 4, commit `ed18598` |
+| 1 | 16 findings: 12 genuine, 4 needing clarification | `minimize: false` as a payload fix; the claim that IP pinning needs `undici`; an in-progress case status | Design revision 4, commit `7bd2811` |
 | 2 | 12 findings from the Security Reviewer, all genuine, and 11 more points | Filtering updates on the old URL, replaced by a version field | Design revision 5 |
 | 3 | 8 findings (1 medium, 7 low) and 6 missing tests | Counting destinations by IP address; a stored counter for the endpoint limit | 7 bugs fixed, all 6 test gaps closed |
 | 5 | The rules for number fields had no message of their own, so the validation library's technical text was shown | Nothing | Clear messages for all number fields of the scenario form, 1 new test |
@@ -73,3 +73,11 @@ These changed `ScenarioEditor.jsx`, `SuiteBuilder.jsx`, `scenarioDraft.js`, `ui.
 | Automated check with the project's own `server/.env` and a permanent local database | - | Passed |
 | Owner's own check | - | PENDING |
 | Code0 screenshot `screenshots/activity-05.png` | - | Saved |
+
+## Commit IDs in the original texts
+
+The commit messages were edited after the activities. This changed every commit ID, but no file in any commit. The prompts, Code0's answers and the screenshots still show the old IDs:
+
+| In the original text | Commit now |
+|---|---|
+

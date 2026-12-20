@@ -1,7 +1,7 @@
 # HookBench QA and security report
 
 **Date:** 2026-12-20
-**Tested:** commit `8ba64ef` plus the Phase 6 changes listed below.
+**Tested:** commit `5885ca0` plus the Phase 6 changes listed below.
 **How:** all checks here are automated. They don't replace the owner's manual check, which is still open (see [code0/ACTIVITY_LOG.md](code0/ACTIVITY_LOG.md)).
 
 ## Results
@@ -78,8 +78,8 @@ Done on 2026-12-20 with a new clone of the public repository and with the projec
 
 **Two more problems were found and fixed.**
 
-1. (`51ccbb6`) For a moment after a run had finished, its report said "Cancelled" and counted 0 results, until the last results were loaded. The stored data was always correct.
-2. (`ee2d5ce`) Chrome filled a saved login from another local project into the URL and the signing secret of the endpoint form. It only happens in a browser with saved passwords, so the earlier checks with an empty profile couldn't show it.
+1. (`4f4f50a`) For a moment after a run had finished, its report said "Cancelled" and counted 0 results, until the last results were loaded. The stored data was always correct.
+2. (`a6d7d22`) Chrome filled a saved login from another local project into the URL and the signing secret of the endpoint form. It only happens in a browser with saved passwords, so the earlier checks with an empty profile couldn't show it.
 
 | Check | Result |
 |---|---|

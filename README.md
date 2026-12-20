@@ -270,15 +270,15 @@ Frigga Code0 was used for five activities. Each file contains the exact prompt, 
 
 | # | Task | What Code0 did | How it was checked | Result |
 |---|---|---|---|---|
-| 1 | [Architecture review](docs/code0/activity-01-architecture-review.md) | Reported 16 findings | Compared with the brief, the code and the packages. 12 were genuine, 4 needed clarification | Design changed, `ed18598` |
-| 2 | [Security design review](docs/code0/activity-02-security-design-review.md) | Reported 12 findings and 11 more points | Claims tested with scripts | Design changed, `010bbb8` |
-| 3 | [Security review of the endpoint code](docs/code0/activity-03-endpoint-security-review.md) | Reported 8 findings and 6 missing tests | 7 reproduced as bugs, 1 was a known limitation | 7 bugs fixed, 6 test gaps closed, `65ab66e` |
-| 4 | [Scenario form](docs/code0/activity-04-component-development.md) | Built the React component `ScenarioEditor.jsx` | Review, tests and browser scripts | 3 problems corrected afterwards, `adba676` |
-| 5 | [Debugging an error message](docs/code0/activity-05-debugging.md) | Found the cause, wrote a failing test, fixed it | Test repeated on the old code, 374 inputs compared, browser script | Accepted unchanged, `8f7b89c` |
+| 1 | [Architecture review](docs/code0/activity-01-architecture-review.md) | Reported 16 findings | Compared with the brief, the code and the packages. 12 were genuine, 4 needed clarification | Design changed, `7bd2811` |
+| 2 | [Security design review](docs/code0/activity-02-security-design-review.md) | Reported 12 findings and 11 more points | Claims tested with scripts | Design changed, `0a1a616` |
+| 3 | [Security review of the endpoint code](docs/code0/activity-03-endpoint-security-review.md) | Reported 8 findings and 6 missing tests | 7 reproduced as bugs, 1 was a known limitation | 7 bugs fixed, 6 test gaps closed, `4720a53` |
+| 4 | [Scenario form](docs/code0/activity-04-component-development.md) | Built the React component `ScenarioEditor.jsx` | Review, tests and browser scripts | 3 problems corrected afterwards, `1b3b67d` |
+| 5 | [Debugging an error message](docs/code0/activity-05-debugging.md) | Found the cause, wrote a failing test, fixed it | Test repeated on the old code, 374 inputs compared, browser script | Accepted unchanged, `e981bbd` |
 
 **Rejected or corrected:** one suggested fix for lost empty objects was not enough, counting rate limits by IP address would have punished strangers who share an address, and the scenario form lost typed values while a number was being changed. The reasons are in the files above.
 
-The rest of the code was written with a separate AI coding assistant. The commits name it.
+The rest of the code was written with a separate AI coding assistant.
 
 All screenshots are in [docs/code0/screenshots](docs/code0/screenshots/).
 
