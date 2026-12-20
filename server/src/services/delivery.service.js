@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { Agent, fetch } from 'undici';
-import { signBody } from './signature.service.js';
+import { Agent, buildConnector, fetch } from 'undici';
+import { breakSignature, signBody } from './signature.service.js';
 
 const MAX_RESPONSE_BYTES = 32 * 1024;
 
@@ -28,7 +28,19 @@ function toErrorCode(error) {
 // Returns a list of [name, value] pairs. A plain object would silently lose a
 // header called "__proto__", and a lost signature means an unsigned request.
 // The validation rules stop custom headers from repeating HookBench's own.
-export function buildHeaders({ event, attempt = 1, headers = [], secret, signatureHeader }) {
+//
+// signature is 'valid', 'invalid' or 'missing'. The last two are for scenarios
+// that check whether the receiver refuses such requests.
+export function buildHeaders({
+  event,
+  deliveryId = randomUUID(),
+  attempt = 1,
+  sequence,
+  headers = [],
+  secret,
+  signatureHeader,
+  signature = 'valid',
+}) {
   const result = headers.map(({ name, value }) => [name, value]);
   if (!headers.some(({ name }) => name.toLowerCase() === 'user-agent')) {
     result.push(['User-Agent', 'HookBench/1.0']);
@@ -38,10 +50,14 @@ export function buildHeaders({ event, attempt = 1, headers = [], secret, signatu
     ['Content-Type', 'application/json'],
     ['X-HookBench-Event-Id', event.id],
     ['X-HookBench-Event-Type', event.type],
-    ['X-HookBench-Delivery-Id', randomUUID()],
+    ['X-HookBench-Delivery-Id', deliveryId],
     ['X-HookBench-Attempt', String(attempt)],
   );
-  if (secret) result.push([signatureHeader, signBody(secret, event.body)]);
+  if (sequence !== undefined) result.push(['X-HookBench-Sequence', String(sequence)]);
+  if (secret && signature !== 'missing') {
+    const valid = signBody(secret, event.body);
+    result.push([signatureHeader, signature === 'invalid' ? breakSignature(valid) : valid]);
+  }
   return result;
 }
 
@@ -65,8 +81,10 @@ async function readBody(response) {
 export async function sendRequest({ url, urlPolicy, headers, body, timeoutMs, signal }) {
   const sentAt = new Date();
   const started = performance.now();
+  let connected = false;
   const finish = (result) => ({
     ...result,
+    connected,
     sentAt,
     latencyMs: Math.round(performance.now() - started),
   });
@@ -81,18 +99,25 @@ export async function sendRequest({ url, urlPolicy, headers, body, timeoutMs, si
     const target = urlPolicy.parse(url);
     // A new agent per request means a new connection, so the address is
     // checked every time and never reused from an earlier request.
+    const connect = buildConnector({
+      timeout: 60_000, // Longer than any request timeout, so ours always decides.
+      lookup(hostname, options, callback) {
+        resolving = true;
+        urlPolicy.lookup(hostname, options, (...result) => {
+          // Do not open a connection if the answer came too late.
+          if (stop.aborted) return callback(new Error('Stopped'));
+          resolving = false;
+          return callback(...result);
+        });
+      },
+    });
     agent = new Agent({
-      connect: {
-        timeout: 60_000, // Longer than any request timeout, so ours always decides.
-        lookup(hostname, options, callback) {
-          resolving = true;
-          urlPolicy.lookup(hostname, options, (...result) => {
-            // Do not open a connection if the answer came too late.
-            if (stop.aborted) return callback(new Error('Stopped'));
-            resolving = false;
-            return callback(...result);
-          });
-        },
+      connect(options, callback) {
+        // For HTTPS this is called after the secure connection is complete.
+        connect(options, (error, socket) => {
+          if (socket) connected = true;
+          callback(error, socket);
+        });
       },
     });
 

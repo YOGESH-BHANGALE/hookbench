@@ -1,4 +1,10 @@
-import { Project, TestSuite, WebhookEndpoint } from '../models/index.js';
+import {
+  Project,
+  TestCaseResult,
+  TestRun,
+  TestSuite,
+  WebhookEndpoint,
+} from '../models/index.js';
 import { HttpError } from '../utils/httpError.js';
 
 // All ownership rules live in this file. Only Project stores an owner; other
@@ -42,4 +48,18 @@ export async function requireOwnedSuite(userId, suiteId) {
   const suite = await TestSuite.findOne(await inOwnedProject(userId, suiteId));
   if (!suite) throw new HttpError(404, 'Test suite not found');
   return suite;
+}
+
+export async function requireOwnedRun(userId, runId) {
+  const run = await TestRun.findOne(await inOwnedProject(userId, runId));
+  if (!run) throw new HttpError(404, 'Test run not found');
+  return run;
+}
+
+// A case belongs to a run, and the run to a project.
+export async function requireOwnedCase(userId, caseId) {
+  const caseResult = await TestCaseResult.findById(caseId);
+  const run = caseResult && (await TestRun.findOne(await inOwnedProject(userId, caseResult.run)));
+  if (!run) throw new HttpError(404, 'Test case not found');
+  return { caseResult, run };
 }

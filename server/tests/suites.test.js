@@ -256,6 +256,10 @@ describe('test suites', () => {
           retry({ expectedStatuses: [{ min: 200, max: 503 }] }),
           'scenarios.0.expectedStatuses',
         ],
+        'retry expecting 500': [
+          retry({ expectedStatuses: [{ min: 500, max: 500 }] }),
+          'scenarios.0.expectedStatuses',
+        ],
         'retry expecting 429': [
           retry({ expectedStatuses: [{ min: 400, max: 429 }] }),
           'scenarios.0.expectedStatuses',

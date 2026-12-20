@@ -31,8 +31,13 @@ export function createUserRateLimit(options) {
   return createRateLimit({ ...options, key: (req) => req.user.id });
 }
 
+// Must run after the endpoint has been loaded.
+export function createEndpointRateLimit(options) {
+  return createRateLimit({ ...options, key: (req) => req.endpoint.id });
+}
+
 // Shared by all users, so together they cannot flood one host. Different ports
-// and paths share a limit. Must run after loadEndpoint.
+// and paths share a limit. Must run after the endpoint has been loaded.
 export function createDestinationRateLimit(options) {
   return createRateLimit({ ...options, key: (req) => new URL(req.endpoint.origin).hostname });
 }

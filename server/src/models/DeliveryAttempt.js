@@ -28,7 +28,8 @@ const deliveryAttemptSchema = new mongoose.Schema(
     latencyMs: Number,
     outcome: {
       type: String,
-      enum: ['response', 'timeout', 'network_error', 'blocked', 'aborted'],
+      // A blocked address is a network_error, like a name that does not exist.
+      enum: ['response', 'timeout', 'network_error', 'aborted'],
       required: true,
     },
     errorCode: String,

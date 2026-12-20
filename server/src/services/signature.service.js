@@ -4,3 +4,8 @@ import { createHmac } from 'node:crypto';
 export function signBody(secret, body) {
   return `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
 }
+
+// The right format with a wrong value: the first digit is changed.
+export function breakSignature(signature) {
+  return signature.replace(/=(.)/, (_, digit) => (digit === '0' ? '=1' : '=0'));
+}

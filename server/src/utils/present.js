@@ -77,3 +77,95 @@ export function presentSuiteSummary(suite) {
     updatedAt: suite.updatedAt,
   };
 }
+
+// For lists: without the scenarios, whose payloads can be large.
+export function presentRunSummary(run) {
+  const { name, origin, method, signatureHeader } = run.endpointSnapshot;
+  const { total, passed, failed, inconclusive } = run.summary;
+  return {
+    id: run.id,
+    projectId: String(run.project),
+    suiteId: String(run.suite),
+    suiteName: run.suiteName,
+    suiteVersion: run.suiteVersion,
+    endpointId: String(run.endpoint),
+    endpoint: { name, url: `${origin}/${MASK}`, method, signatureHeader },
+    status: run.status,
+    failureReason: run.failureReason,
+    summary: { total, passed, failed, inconclusive },
+    retryOf: run.retryOf && {
+      runId: String(run.retryOf.run),
+      caseId: String(run.retryOf.caseResult),
+    },
+    createdAt: run.createdAt,
+    startedAt: run.startedAt,
+    completedAt: run.completedAt,
+  };
+}
+
+export function presentRun(run) {
+  return {
+    ...presentRunSummary(run),
+    scenarios: run.scenarios.map((scenario) => {
+      const { caseResultId, ...settings } = presentScenario(scenario);
+      return { ...settings, caseId: String(caseResultId) };
+    }),
+  };
+}
+
+export function presentCase(result) {
+  return {
+    id: result.id,
+    runId: String(result.run),
+    scenarioId: String(result.scenarioId),
+    position: result.position,
+    name: result.scenarioName,
+    type: result.scenarioType,
+    status: result.status,
+    reason: result.reason,
+    checks: result.assertionResults.map(({ name, passed, expected, actual }) => ({
+      name,
+      passed,
+      expected,
+      actual,
+    })),
+    attemptCount: result.attemptCount,
+    durationMs: result.totalDurationMs,
+    startedAt: result.startedAt,
+    completedAt: result.completedAt,
+  };
+}
+
+const presentHeaders = (headers) => headers.map(({ name, value }) => ({ name, value }));
+
+// Everything here was redacted before it was stored.
+export function presentAttempt(attempt) {
+  const hasResponse = attempt.outcome === 'response';
+  return {
+    id: attempt.id,
+    deliveryIndex: attempt.deliveryIndex,
+    attemptNumber: attempt.attemptNumber,
+    eventId: attempt.eventId,
+    deliveryId: attempt.deliveryId,
+    eventType: attempt.eventType,
+    sequence: attempt.sequence,
+    outcome: attempt.outcome,
+    errorCode: attempt.errorCode,
+    latencyMs: attempt.latencyMs,
+    sentAt: attempt.sentAt,
+    request: {
+      method: attempt.requestMethod,
+      host: attempt.requestUrlHost,
+      headers: presentHeaders(attempt.requestHeadersRedacted),
+      body: attempt.requestBodyPreview,
+    },
+    response: hasResponse
+      ? {
+          status: attempt.responseStatus,
+          headers: presentHeaders(attempt.responseHeadersRedacted),
+          body: attempt.responseBodyPreview,
+          truncated: attempt.responseBodyTruncated,
+        }
+      : null,
+  };
+}
